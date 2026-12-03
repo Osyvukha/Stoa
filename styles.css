@@ -275,9 +275,9 @@ table.shifts tr:has(+ .expand) td { border-bottom: 0; }
 @media (max-width: 900px) { .fte-row { grid-template-columns: 96px 110px 70px 1fr; } }
 
 /* Figma alignment pass 2: shell, KPI, attention, table, pager, drawer chrome */
-.menu { padding: 34px 0 16px; }
+.menu { padding: 28px 0 16px; }
 .menu .lbl { color: inherit; font-size: 14px; }
-.menu .logo { height: 32px; padding: 0 16px; margin-bottom: 10px; }
+.menu .logo { height: 32px; padding: 0 16px; margin-bottom: 16px; }
 .menu .label { padding: 5px 16px 3px; font-size: 12px; opacity: .85; line-height: 20px; }
 .menu .item { height: 36px; margin: 0 4px; width: calc(100% - 8px); padding: 0 12px; border-left: 0; border-radius: 4px; }
 .menu .item.active { background: rgba(255,255,255,.12); border-left: 0; border-radius: 4px; }
