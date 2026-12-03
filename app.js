@@ -45,7 +45,7 @@
 
   const S = {
     mobileMenu: false, protoOpen: false, menuCollapsed: lsGet("stoa.menu") === "collapsed",
-    q: "", service: "All", page: 1, per: 10, mkOnly: false, attOpenStore: true, alertFilter: "all", ordFilter: "All",
+    q: "", service: "All", region: "All", page: 1, per: 10, mkOnly: false, attOpenStore: true, alertFilter: "all", ordFilter: "All",
     so: {}, sort: { k: null, d: null }, day: 0, chart: "collapsed", curId: 2, tab: "Capacity", stack: [], hl: -1, reopened: {},
     app: { prot: String(D.account.protect), th: D.thresholds.map(t => String(t[1])), thp: D.thresholds.map(t => t[3]), shw: D.thresholds.map(t => t[5]), touched: false },
     st: null, setBase: null, storeSet: {}, ss: null, ssBase: null,
@@ -381,7 +381,7 @@
   function allStores(P) {
     const key = P.key, open = !(key === "collapsed" || key === "one-collapsed"), v = P.variant, withMk = !v || v === "o4";
     const act = activeAlerts(), list = key.startsWith("one") ? act.slice(0, 1) : key === "zero" ? [] : act;
-    const rows = ALL.filter(s => matches(s) && (!S.mkOnly || closedN(s) !== 0)), totalN = rows.length, pages = Math.max(1, Math.ceil(totalN / S.per));
+    const rows = ALL.filter(s => matches(s) && (S.region === "All" || s.region === S.region) && (!S.mkOnly || closedN(s) !== 0)), totalN = rows.length, pages = Math.max(1, Math.ceil(totalN / S.per));
     if (S.page > pages) S.page = pages;
     const from = (S.page - 1) * S.per, shown = sortRows(rows.map(rowView)).slice(from, from + S.per), th = slowPrep();
     const tr = shown.map(s => {
@@ -408,7 +408,8 @@
       <section class="card" aria-labelledby="st-h">
         <div class="st-title">${heading}</div>
         <div class="tools"><input class="input grow" data-k="q" placeholder="Search store name or ID" value="${S.q}" aria-label="Search store name or ID">
-          <select class="select" data-k="service" aria-label="Service">${["All", "Fast delivery", "Same day", "Next day", "Collect"].map(x => `<option ${S.service === x ? "selected" : ""} value="${x}">Service: ${x}</option>`).join("")}</select></div>
+          <select class="select" data-k="service" aria-label="Service">${["All", "Fast delivery", "Same day", "Next day", "Collect"].map(x => `<option ${S.service === x ? "selected" : ""} value="${x}">Service: ${x}</option>`).join("")}</select>
+          <select class="select" data-k="region" aria-label="Region">${D.regions.map(x => `<option ${S.region === x ? "selected" : ""} value="${x}">Region: ${x}</option>`).join("")}</select></div>
         ${banner}
         <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr><th>Store</th>${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("FTE", "fte")}${sortTh("Capacity use", "use")}${sortTh("Orders forecast", "fc")}${sortTh("Prep, min/item", "prep")}${sortTh("Earned / target, lei", "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
         <div class="pager"><span>${shown.length ? `${from + 1}–${from + shown.length} of ${totalN}` : `0 of ${totalN}`}</span><div class="pager-r"><div class="pages"><button class="pg" data-act="page" data-n="${Math.max(1, S.page - 1)}" aria-label="Previous page" ${S.page === 1 ? "disabled" : ""}>${svg('<path d="m15 6-6 6 6 6"/>', 14)}</button>${pg}<button class="pg" data-act="page" data-n="${Math.min(pages, S.page + 1)}" aria-label="Next page" ${S.page === pages ? "disabled" : ""}>${svg('<path d="m9 6 6 6-6 6"/>', 14)}</button></div><span class="per">Per page <select class="select sm" data-k="per" aria-label="Per page"><option ${S.per === 10 ? "selected" : ""}>10</option><option ${S.per === 25 ? "selected" : ""}>25</option></select></span></div></div>
@@ -814,6 +815,7 @@
     const v = ev.target.value, P = curP;
     if (k.startsWith("thp:")) { S.st.thp[+k.slice(4)] = v; renderDrawer(); }
     else if (k === "service") { S.service = v; render(); }
+    else if (k === "region") { S.region = v; S.page = 1; render(); }
     else if (k === "per") { S.per = +v; S.page = 1; render(); }
     else if (k === "store") { if (v === "__all") go("r19/default"); else go(storeRoute(+v, P.chart || S.chart)); }
     else if (k === "period") { S.day = +v; render(); }
