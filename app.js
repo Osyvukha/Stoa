@@ -17,7 +17,7 @@
     warn: svg('<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/>', 16), circ: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16h.01"/>', 16),
     clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 16), check: svg('<path d="m5 12 5 5 9-10"/>', 16),
     menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
-    colL: svg('<path d="M20 12H9M9 12l4-4M9 12l4 4M4 5v14"/>', 20), colR: svg('<path d="M4 12h11M15 12l-4-4M15 12l-4 4M20 5v14"/>', 20),
+    colL: svg('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/>', 20), colR: svg('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M14 10l2 2-2 2"/>', 20),
     tUp: svg('<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>', 14), tDown: svg('<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>', 14),
     kGauge: svg('<circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>', 16), kCart: svg('<path d="M3 4h3l2 12h10l2-8H7"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/>', 16), kUser: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', 16), kRef: svg('<path d="M20 11a8 8 0 0 0-14-4M4 5v3h3M4 13a8 8 0 0 0 14 4M20 19v-3h-3"/>', 16), kTray: svg('<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 14h5l1 2h4l1-2h5"/>', 16), kCheck: svg('<path d="m5 12 5 5 9-10"/>', 16)
   };
