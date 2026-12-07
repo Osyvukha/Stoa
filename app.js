@@ -119,7 +119,7 @@
   // All stores: N = number of the store's own slots (Delivery, today) whose use is above 100% - threshold, so the badge and the store page agree.
   // The Figma fixtures get slot capacities/use chosen so that the rule gives the counts shown in Figma (FIXN, 6 slots per day).
   const slotCache = {};
-  const baseSlots = st => { const k = [st.id, st.cap, st.used, st.forecast, st.vs].join("|"); return slotCache[k] || (slotCache[k] = st.id === 2 ? D.timisoara.slots : genSlots(st, 0, false, D.rng(D.hash(st.id + "|0|All")))); };
+  const baseSlots = st => { const k = [st.id, st.cap, st.used, st.forecast, st.vs].join("|"); return slotCache[k] || (slotCache[k] = reconcile(st.id, st.id === 2 ? D.timisoara.slots.map(s => Object.assign({}, s, { res: s.cap - s.com - s.av })) : genSlots(st, 0, false, D.rng(D.hash(st.id + "|0|All"))), si => { const o = S.shiftOv[st.id + ":" + si]; return o !== undefined ? o : baseShiftFte(st.id, si); })); };
   const closedN = st => {
     if (!st.cap) return "all";
     const sl = baseSlots(st), n = sl.filter(slotClosed).length; return n === sl.length ? "all" : n;
@@ -212,11 +212,27 @@
     return out;
   }
   const earnedK = (id, st) => { const per = 55 + D.hash(id) % 25, e = Math.round(st.used * per / 100) / 10; return [e.toFixed(1) + "k", (Math.round(e * 1.12 * 10) / 10).toFixed(1) + "k"]; };
+  // Slot capacities of each shift sum to the drawer's est. capacity (shift FTE x per-FTE); use % per slot is preserved.
+  function reconcile(id, slots, fteOf) {
+    SHIFTS.forEach((g, si) => {
+      const part = slots.slice(g.from, g.to), cur = sum(part, "cap"), target = Math.round(fteOf(si) * perFte(id));
+      if (!cur || cur === target) return;
+      let left = target;
+      part.forEach((s, j) => {
+        const last = j === part.length - 1, cap = last ? left : Math.min(left, Math.round(s.cap * target / cur / 10) * 10);
+        left -= cap; const k = cap / s.cap;
+        s.com = Math.min(cap, Math.round(s.com * k)); s.res = Math.min(cap - s.com, Math.round(s.res * k)); s.av = cap - s.com - s.res; s.cap = cap;
+        s.fc = Math.round(s.fc * k); s.internal = undefined; s.market = undefined;
+      });
+    });
+    return slots;
+  }
   function buildModel(id) {
     const st = ALL[id], day = S.day, collect = S.service === "Collect";
     const fixture = id === 2 && day === 0 && !collect;
     const R = D.rng(D.hash(id + "|" + day + "|" + S.service));
     const slots = fixture ? D.timisoara.slots.map(s => Object.assign({}, s, { res: s.cap - s.com - s.av })) : genSlots(st, day, collect, R);
+    if (!collect && st.cap) reconcile(id, slots, si => shiftToday(id, si));
     slots.forEach(s => { s.max = s.cap; });
     if (!collect) slots.forEach((s, i) => {
       const raw = String(S.dp[id + ":" + i] ?? "").trim(); if (!s.cap || raw === "" || isNaN(+raw)) return;
@@ -228,7 +244,7 @@
     const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT + sum(slots, "res"), capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
     let kpis;
-    if (fixture) kpis = [["Available pickers", "7", "+1", 1], ["Productivity, picks/h", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", "85%", "+2%", 1], ["Forecast vs capacity", "+2%", "+1%", 1], ["Earned, lei · target 40.5k", "36.2k", "", 1]];
+    if (fixture) kpis = [["Available pickers", "7", "+1", 1], ["Productivity, picks/h", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast vs capacity", "+2%", "+1%", 1], ["Earned, lei · target 40.5k", "36.2k", "", 1]];
     else if (closed) kpis = [["Available pickers", "0", "", 1], ["Productivity, picks/h", "—", "", 1], ["Items to prepare", "0", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast vs capacity", "—", "", 1], ["Earned, lei · target —", "—", "", 1]];
     else {
       const pick = Math.max(1, Math.round(st.fte * 1.55 * (collect ? .4 : 1))), vsF = capT ? Math.round((fcT / capT - 1) * 100) : 0, [ek, tk] = earnedK(id, st);
