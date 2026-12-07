@@ -166,7 +166,9 @@
     s.internal = it > 0 ? { [internalType(s, day)]: it } : {}; s.market = distribute(s.com - it, MK_W, R);
   }
   const FIXN = { 3: 3, 4: 4, 5: 3, 6: 0, 7: 3, 8: 0, 9: 2 }; // closed slots per Figma fixture (All stores badge)
+  const ORIG = {};
   function genSlotsRaw(st, day, collect, R) {
+    st = ORIG[st.id] || st;
     const f = collect ? .3 : 1, df = DAYF[day];
     if (!st.cap) { const fcs = alloc(Math.round(st.forecast * f * df), SHAPE); return HOURS.map((r, i) => ({ r, cap: 0, com: 0, res: 0, av: 0, fc: fcs[i] })); }
     const u = st.used / st.cap;
@@ -203,6 +205,7 @@
   // Consistency rule: a store can only be Open at a threshold if its use is within the limit, so its busiest slot is never
   // below the store's own use (store use <= tightest slot use). Raise the busiest slot when the generator left it lower.
   function genSlots(st, day, collect, R) {
+    st = ORIG[st.id] || st;
     const out = genSlotsRaw(st, day, collect, R);
     if (day === 0 && !collect && st.cap) {
       const su = st.used / st.cap, useOf = x => (x.cap - x.av) / x.cap;
@@ -289,6 +292,14 @@
     if (S.day > 0) return shiftWeek(id, sh)[S.day].fte;
     const ov = S.shiftOv[id + ":" + sh]; return ov !== undefined ? ov : baseShiftFte(id, sh);
   };
+  // Store list totals = sum of the reconciled slot capacities (today, Delivery); the generator keeps using the original figures as its input.
+  Object.values(ALL).forEach(st => {
+    if (!st.cap) return;
+    const sl = baseSlots(st), cap = sum(sl, "cap"), used = sum(sl, "com") + sum(sl, "res"), forecast = sum(sl, "fc");
+    ORIG[st.id] = { id: st.id, cap: st.cap, used: st.used, forecast: st.forecast, vs: st.vs };
+    Object.assign(st, { cap, used, forecast, vs: Math.round((forecast / cap - 1) * 100) });
+  });
+  const LISTU = pct(sum(Object.values(ALL), "used"), sum(Object.values(ALL).filter(x => x.cap), "cap")), LISTV = Math.round((sum(Object.values(ALL).filter(x => x.cap), "forecast") / sum(Object.values(ALL).filter(x => x.cap), "cap") - 1) * 100);
   const validFte = v => { v = String(v).trim().replace(",", "."); if (v === "" || isNaN(+v) || +v < 0) return false; return Math.abs(+v * 2 - Math.round(+v * 2)) < 1e-9; };
 
   // route enter: seed demo states
@@ -421,8 +432,8 @@
     const nc = cols.length;
     const empty = shown.length === 0 ? `<tr><td colspan="${nc}" class="empty" style="text-align:center;padding:32px">No stores match the filters</td></tr>` : "";
     const pg = pageItems(S.page, pages).map(n => n === "…" ? "…" : `<button class="pg ${S.page === n ? "on" : ""}" data-act="page" data-n="${n}" ${S.page === n ? 'aria-current="page"' : ""}>${n}</button>`).join(" ");
-    const df = DAYF[S.day], uBase = Math.min(99, Math.round(82 * df * (S.service === "Collect" ? .85 : 1)));
-    const kp = [["Capacity use", uBase + "%", D.kpisAll[0][2], 1]].concat(D.kpisAll.slice(1));
+    const df = DAYF[S.day], uBase = Math.min(99, Math.round(LISTU * df * (S.service === "Collect" ? .85 : 1)));
+    const kp = [["Capacity use", uBase + "%", D.kpisAll[0][2], 1], ["Forecast vs capacity", signed(LISTV) + "%", D.kpisAll[1][2], 1]].concat(D.kpisAll.slice(2));
     const oa = openAllCount(), heading = `<h5 id="st-h">Stores (${ALL.length})</h5>`
       + (v === "o4" ? `<span class="hd-note">Marketplaces open: ${oa} / ${ALL.length}</span>` : "")
       + (v === "o2" ? `<span class="hd-note">Stores open on</span><span class="chip-o">Glovo 240</span><span class="chip-o">Wolt 228</span><span class="chip-o">Bolt 219</span>` : "");
