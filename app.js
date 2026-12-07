@@ -48,7 +48,7 @@
     q: "", service: "All", region: "All", page: 1, per: 10, mkOnly: false, attOpenStore: true, alertFilter: "all", ordFilter: "All",
     so: {}, sort: { k: null, d: null }, day: 0, chart: "collapsed", curId: 2, tab: "Capacity", stack: [], hl: -1, reopened: {},
     app: { prot: String(D.account.protect), th: D.thresholds.map(t => String(t[1])), thp: D.thresholds.map(t => t[3]), shw: D.thresholds.map(t => t[5]), touched: false },
-    st: null, setBase: null, storeSet: {}, dp: {}, dpOver: {}, ss: null, ssBase: null,
+    st: null, setBase: null, storeSet: {}, dp: {},  ss: null, ssBase: null,
     rsOn: true, rsResume: "20", rsBase: null, resumed: false,
     cf: null, storeNotif: {}, fteSaved: {}, shiftOv: {}, fte: null, fteBase: null, fteKey: null, keepSave: false
   };
@@ -441,7 +441,7 @@
       <div class="seg" role="group" aria-label="Service"><button class="${m.collect ? "" : "on"}" aria-pressed="${!m.collect}" data-act="svc" data-v="All">Delivery</button><button class="${m.collect ? "on" : ""}" aria-pressed="${m.collect}" data-act="svc" data-v="Collect">Collect</button></div></div>`;
   const mkCell = (s, collect) => collect ? "—" : slotClosed(s) ? '<span class="badge sm b-red">Closed</span>' : '<span class="badge sm b-green">Open</span>';
   function storeTable(m, variant) {
-    const id = m.id, dpCell = (id, s, i) => { const off = !s.cap && !s.locked, key = id + ":" + i, raw = S.dp[key], v = off ? 0 : (raw === undefined || String(raw).trim() === "" ? s.cap : raw), over = !!S.dpOver[key] && !off, hid = `dp-h-${id}-${i}`;
+    const id = m.id, dpCell = (id, s, i) => { const off = !s.cap && !s.locked, key = id + ":" + i, raw = S.dp[key], v = off ? 0 : (raw === undefined || String(raw).trim() === "" ? s.cap : raw), over = !off && +v > s.max, hid = `dp-h-${id}-${i}`;
       return `<input class="input num sm${over ? " err" : ""}" type="number" min="0" step="1" value="${v}" ${off ? "disabled" : ""} data-k="dp:${id}:${i}" data-max="${s.max}" aria-label="Delivery capacity, ${s.r}" aria-describedby="${hid}"${over ? ' aria-invalid="true"' : ""}>${off ? "" : `<span class="dp-h${over ? " err" : ""}" id="${hid}"${over ? ' role="alert"' : ""}>${over ? `Max ${s.max}. Add pickers to raise.` : `max ${s.max}`}</span>`}`; }, slotRow = (s, i) => {
       const used = s.cap - s.av, p = pct(used, s.cap);
       return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td><td>${dpCell(id, s, i)}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.com}</td><td>${s.res}</td><td>${s.av}</td><td>${mkCell(s, m.collect)}</td><td></td></tr>`;
@@ -816,7 +816,7 @@
     else if (k === "ss:norm") S.ss.norm = v;
     else if (k === "rs:resume") S.rsResume = v;
     else if (k.startsWith("fte:")) { S.fte[+k.slice(4)] = v; if (/set-fte-(saved|error)$/.test(route())) resetErrRoute(route(), route().replace(/-(saved|error)$/, "")); }
-    else if (k.startsWith("dp:")) { if (S.dpOver[k.slice(3)]) { delete S.dpOver[k.slice(3)]; ev.target.classList.remove("err"); ev.target.removeAttribute("aria-invalid"); const h = document.getElementById(ev.target.getAttribute("aria-describedby")); if (h) { h.className = "dp-h"; h.removeAttribute("role"); h.textContent = "max " + ev.target.dataset.max; } } return; }
+    else if (k.startsWith("dp:")) return;
     else return;
     renderDrawer();
   });
@@ -826,9 +826,7 @@
     if (k.startsWith("thp:")) { S.st.thp[+k.slice(4)] = v; renderDrawer(); }
     else if (k === "service") { S.service = v; render(); }
     else if (k === "region") { S.region = v; S.page = 1; render(); }
-    else if (k.startsWith("dp:")) { const mx = +ev.target.dataset.max, n = Math.floor(+v); let val = v;
-      if (String(v).trim() === "" || isNaN(n) || n < 0) val = ""; else if (n > mx) { val = String(mx); S.dpOver[k.slice(3)] = true; } else { val = String(n); delete S.dpOver[k.slice(3)]; }
-      S.dp[k.slice(3)] = val; if (val === "") delete S.dpOver[k.slice(3)]; render(); }
+    else if (k.startsWith("dp:")) { const n = Math.floor(+v); S.dp[k.slice(3)] = String(v).trim() === "" || isNaN(n) || n < 0 ? "" : String(n); render(); const f = document.querySelector(`[data-k="${k}"]`); if (f) f.focus(); }
     else if (k === "per") { S.per = +v; S.page = 1; render(); }
     else if (k === "store") { if (v === "__all") go("r19/default"); else go(storeRoute(+v, P.chart || S.chart)); }
     else if (k === "period") { S.day = +v; render(); }
