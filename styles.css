@@ -907,6 +907,3 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 .card.sd table.t-slots td:nth-child(2) .input.num.sm { vertical-align: middle; }
 .card.sd table.t-slots th:nth-child(n+4):nth-child(-n+6), .card.sd table.t-slots th:nth-child(n+4):nth-child(-n+6) .th-in { white-space: normal; line-height: 18px; }
 .card.sd table.t-slots thead th { padding-top: 4px; padding-bottom: 4px; }
-/* Delivery capacity: show native spin buttons so mouse clicks step the value */
-input[type=number].input.num.sm[data-k^="dp:"] { -moz-appearance: number-input; appearance: auto; background-image: none; padding-right: 4px; width: 76px; }
-input[type=number].input.num.sm[data-k^="dp:"]::-webkit-inner-spin-button { -webkit-appearance: inner-spin-button; opacity: 1; margin: 0; height: 24px; cursor: pointer; }
