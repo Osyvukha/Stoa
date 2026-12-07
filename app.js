@@ -228,7 +228,7 @@
     const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT + sum(slots, "res"), capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
     let kpis;
-    if (fixture) kpis = [["Available pickers", "7", "+1", 1], ["Productivity, picks/h", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", "82%", "+2%", 1], ["Forecast vs capacity", "−2%", "+1%", 1], ["Earned, lei · target 40.5k", "36.2k", "", 1]];
+    if (fixture) kpis = [["Available pickers", "7", "+1", 1], ["Productivity, picks/h", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", "85%", "+2%", 1], ["Forecast vs capacity", "+2%", "+1%", 1], ["Earned, lei · target 40.5k", "36.2k", "", 1]];
     else if (closed) kpis = [["Available pickers", "0", "", 1], ["Productivity, picks/h", "—", "", 1], ["Items to prepare", "0", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast vs capacity", "—", "", 1], ["Earned, lei · target —", "—", "", 1]];
     else {
       const pick = Math.max(1, Math.round(st.fte * 1.55 * (collect ? .4 : 1))), vsF = capT ? Math.round((fcT / capT - 1) * 100) : 0, [ek, tk] = earnedK(id, st);
