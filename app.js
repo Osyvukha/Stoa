@@ -48,7 +48,7 @@
     q: "", service: "All", region: "All", page: 1, per: 10, mkOnly: false, attOpenStore: true, alertFilter: "all", ordFilter: "All",
     so: {}, sort: { k: null, d: null }, day: 0, chart: "collapsed", curId: 2, tab: "Capacity", stack: [], hl: -1, reopened: {},
     app: { prot: String(D.account.protect), th: D.thresholds.map(t => String(t[1])), thp: D.thresholds.map(t => t[3]), shw: D.thresholds.map(t => t[5]), touched: false },
-    st: null, setBase: null, storeSet: {}, ss: null, ssBase: null,
+    st: null, setBase: null, storeSet: {}, dp: {}, ss: null, ssBase: null,
     rsOn: true, rsResume: "20", rsBase: null, resumed: false,
     cf: null, storeNotif: {}, fteSaved: {}, shiftOv: {}, fte: null, fteBase: null, fteKey: null, keepSave: false
   };
@@ -100,9 +100,10 @@
   const SHIFTS = [{ n: "Shift A", r: "08:00 – 12:00", ch: "08:00–12:00", from: 0, to: 4 }, { n: "Shift B", r: "12:00 – 16:00", ch: "12:00–16:00", from: 4, to: 6 }];
   const IN_W = { "Same day": .6, "Fast delivery": .25, "Next day": .15 };
   const MK_W = { Wolt: .6, Bolt: .2, Glovo: .2 };
-  const PERIODS = ["Today (Thu 26 Nov)", "Tomorrow (Fri 27 Nov)", ...D.days.slice(2)];
+  const PERIODS = ["Today (26 Nov)", "Tomorrow (Fri 27 Nov)", ...D.days.slice(2)];
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
   const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
+  const DEL_P = [4, 3, 5, 4, 3, 6];
   const range = r => r.replace("–", " – ");
   const codeOf = s => "S" + String(s.id + 1).padStart(3, "0");
   const sum = (a, k) => a.reduce((x, y) => x + (y[k] || 0), 0);
@@ -231,7 +232,7 @@
   }
   function storeAlerts(m) {
     const st = m.st;
-    if (m.fixture) return { count: 3, list: [{ p: "med", t: "Prep 1.9 min/item, norm 1.2", s: "", a: "Review" }, { p: "med", t: "Slot forecast +20% vs capacity", s: "Slot 13:00 – 14:00 · +20 orders over capacity", a: "Review" }, { p: "med", t: "Slot approaching capacity", s: "Slot 12:00 – 13:00 · 98% full", a: "Add picker" }] };
+    if (m.fixture) return { count: 3, list: [{ p: "med", t: "Prep 1.9 min/item, norm 1.2", s: "", a: "Review" }, { p: "med", t: "Forecast +8% vs capacity", s: "09:00–10:00 · +6 orders", a: "Review" }, { p: "med", t: "Slot closed at capacity", s: "12:00–13:00 · 98% full", a: "Add picker" }] };
     let list = activeAlerts().filter(a => a.s.split(" · ")[0] === st.name).map(a => ({ p: a.p, t: a.t, s: "", a: a.a }));
     if (!list.length) {
       if (st.status === "CLOSED") list.push({ p: "high", t: "Closed · FTE set to 0", s: "", a: "Reopen" });
@@ -411,7 +412,7 @@
           <select class="select" data-k="service" aria-label="Service">${["All", "Fast delivery", "Same day", "Next day", "Collect"].map(x => `<option ${S.service === x ? "selected" : ""} value="${x}">Service: ${x}</option>`).join("")}</select>
           <select class="select" data-k="region" aria-label="Region">${D.regions.map(x => `<option ${S.region === x ? "selected" : ""} value="${x}">Region: ${x}</option>`).join("")}</select></div>
         ${banner}
-        <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr><th>Store</th>${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("FTE", "fte")}${sortTh("Capacity use", "use")}${sortTh("Orders forecast", "fc")}${sortTh("Prep, min/item", "prep")}${sortTh("Earned / target, lei", "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
+        <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr><th>Store</th>${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("FTE", "fte")}${sortTh("Capacity use", "use")}${sortTh("Forecast", "fc")}${sortTh("Prep, min", "prep")}${sortTh("Earned, lei", "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
         <div class="pager"><span>${shown.length ? `${from + 1}–${from + shown.length} of ${totalN}` : `0 of ${totalN}`}</span><div class="pager-r"><div class="pages"><button class="pg" data-act="page" data-n="${Math.max(1, S.page - 1)}" aria-label="Previous page" ${S.page === 1 ? "disabled" : ""}>${svg('<path d="m15 6-6 6 6 6"/>', 14)}</button>${pg}<button class="pg" data-act="page" data-n="${Math.min(pages, S.page + 1)}" aria-label="Next page" ${S.page === pages ? "disabled" : ""}>${svg('<path d="m9 6 6 6-6 6"/>', 14)}</button></div><span class="per">Per page <select class="select sm" data-k="per" aria-label="Per page"><option ${S.per === 10 ? "selected" : ""}>10</option><option ${S.per === 25 ? "selected" : ""}>25</option></select></span></div></div>
       </section>`;
     return shell(inner, "Capacity", `${settingsBtn()}<label for="period">Period</label>${periodSelect()}`, kp);
@@ -433,19 +434,19 @@
       <div class="seg" role="group" aria-label="Service"><button class="${m.collect ? "" : "on"}" aria-pressed="${!m.collect}" data-act="svc" data-v="All">Delivery</button><button class="${m.collect ? "on" : ""}" aria-pressed="${m.collect}" data-act="svc" data-v="Collect">Collect</button></div></div>`;
   const mkCell = (s, collect) => collect ? "—" : slotClosed(s) ? '<span class="badge sm b-red">Closed</span>' : '<span class="badge sm b-green">Open</span>';
   function storeTable(m, variant) {
-    const id = m.id, slotRow = (s, i) => {
+    const id = m.id, dpCell = (id, s, i) => { const off = !s.cap, v = off ? 0 : (S.dp[id + ":" + i] ?? DEL_P[i]); return `<input class="input num sm" type="number" min="0" step="1" value="${v}" ${off ? "disabled" : ""} data-k="dp:${id}:${i}" aria-label="Delivery pickers, ${s.r}">`; }, slotRow = (s, i) => {
       const used = s.cap - s.av, p = pct(used, s.cap);
-      return `<tr><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td><td>${s.com}</td><td>${s.res}</td><td>${s.av}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${mkCell(s, m.collect)}</td><td></td></tr>`;
+      return `<tr><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td><td>${dpCell(id, s, i)}</td><td>${s.com}</td><td>${s.res}</td><td>${s.av}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${mkCell(s, m.collect)}</td><td></td></tr>`;
     };
     let rows = "";
     SHIFTS.forEach((g, si) => {
       const open = S.so[g.n] !== false, fv = shiftToday(id, si);
-      rows += `<tr class="band"><td colspan="6"><button class="shift-t" data-act="sgrp" data-s="${g.n}" aria-expanded="${open}" aria-label="${g.n}, ${g.r}">${open ? I.down : I.right}<span><span class="sn">${g.n}</span><span class="sub">${g.r}</span></span></button></td><td class="fcell"><span class="fv">${f1(fv)}</span><button class="upd" data-act="update-shift" data-s="${si}" aria-label="Set pickers (FTE) for ${g.n}">Set pickers (FTE)</button></td></tr>`;
+      rows += `<tr class="band"><td colspan="7"><button class="shift-t" data-act="sgrp" data-s="${g.n}" aria-expanded="${open}" aria-label="${g.n}, ${g.r}">${open ? I.down : I.right}<span><span class="sn">${g.n}</span><span class="sub">${g.r}</span></span></button></td><td class="fcell"><span class="fv">${f1(fv)}</span><button class="upd" data-act="update-shift" data-s="${si}" aria-label="Set pickers (FTE) for ${g.n}">Set pickers (FTE)</button></td></tr>`;
       if (open) rows += m.slots.map((s, i) => [s, i]).slice(g.from, g.to).map(([s, i]) => slotRow(s, i)).join("");
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
     return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${mkRow}
-      <div class="tscroll"><table class="t-slots"><colgroup><col style="width:14.11%"><col style="width:13.62%"><col style="width:14.61%"><col style="width:14.11%"><col style="width:17.45%"><col style="width:12.1%"><col style="width:13.99%"></colgroup><thead><tr><th>Time slot</th><th>Committed orders</th><th><span class="th-in">Reserved orders${infoIc}</span></th><th>Available orders</th><th>Capacity use</th><th>Marketplace(s)</th><th class="r">FTE</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tscroll"><table class="t-slots"><colgroup><col style="width:126px"><col style="width:120px"><col style="width:136px"><col style="width:120px"><col style="width:120px"><col style="width:120px"><col style="width:104px"><col style="width:104px"></colgroup><thead><tr><th>Time slot</th><th>Delivery pickers</th><th>Committed orders</th><th><span class="th-in">Reserved orders</span></th><th>Available orders</th><th>Capacity use</th><th>Marketplaces</th><th class="r">FTE</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
@@ -570,7 +571,7 @@
     const over = [];
     const rows = D.week.map((d, i) => { const v = ok[i] ? numOf(S.fte[i]) : null, cap = v === null ? null : Math.round(v * K), fc = week[i].fc, ob = cap !== null && fc > cap;
       if (ob) over.push({ d, n: fc - cap });
-      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i] || ob, "FTE on " + d)} data-step=".5">${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">Steps of 0.5</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span><span class="load">${fc} · ${cap ? pct(fc, cap) + "%" : "—"}</span>${ob ? `<span class="ov-msg err-msg" id="err-fte-${i}">Overbooked by ${fc - cap} orders. Marketplaces will close earlier.</span>` : ""}</div>`; }).join("");
+      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i], "FTE on " + d)} data-step=".5"${ob ? ' aria-describedby="warn-fte-'+i+'"' : ""}>${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">Steps of 0.5</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span><span class="load">${fc} · ${cap ? pct(fc, cap) + "%" : "—"}</span>${ob ? `<span class="ov-msg" id="warn-fte-${i}">Overbooked by ${fc - cap} orders. Marketplaces will close earlier.</span>` : ""}</div>`; }).join("");
     return drawerShell("Set pickers (FTE)", `${saved ? savedAlert("Changes saved", "FTE updated. Capacity recalculated.") : ""}<div class="body"><h3 class="sft">${sh.n} · ${sh.ch}</h3>
       <p class="desc">Enter FTE for this shift for the next 7 days, starting today. Slot capacity in the store view is planned per slot and can differ.</p>
       <div class="fte-row fte-h"><span>Day</span><span>FTE</span><span>Est. capacity</span><span>Forecast · load</span></div>${rows}</div>`,
@@ -605,7 +606,7 @@
       const rows = Array.from({ length: n }, (_, i) => ({ id: 61000 + (D.hash(P.id + "o" + i) % 9000), ch: chans[Math.floor(i * chans.length / Math.max(1, n))], it: 4 + Math.floor(R() * 28), st: states[Math.min(states.length - 1, Math.floor(i * states.length / Math.max(1, n)))] }));
       body = `<div class="ts-card"><h6>Orders in this time slot</h6>${rows.map(r => `<div class="ts-row" style="align-items:center"><span>#${r.id}<span class="sub">${r.ch} · ${r.it} items</span></span>${stBadge(r.st === "Ready for pickup" ? "Ready" : r.st)}</div>`).join("") || '<div class="ts-row"><span>No orders yet</span></div>'}${chans.length > n ? `<div class="ts-row"><span class="sub">Showing ${n} of ${chans.length}</span></div>` : ""}</div>`;
     }
-    return drawerShell("Time slot details: " + range(s.r), `<div class="body"><div class="tabs" role="tablist">${tabs.map(([t, l]) => `<button role="tab" aria-selected="${S.tab === t}" data-act="tab" data-t="${t}">${l}</button>`).join("")}</div>${body}</div>`, "", "Time slot details");
+    return drawerShell("Time slot details: " + s.r, `<div class="body"><div class="tabs" role="tablist">${tabs.map(([t, l]) => `<button role="tab" aria-selected="${S.tab === t}" data-act="tab" data-t="${t}">${l}</button>`).join("")}</div>${body}</div>`, "", "Time slot details");
   }
 
   // ---------- sign in ----------
@@ -807,6 +808,7 @@
     else if (k === "ss:norm") S.ss.norm = v;
     else if (k === "rs:resume") S.rsResume = v;
     else if (k.startsWith("fte:")) { S.fte[+k.slice(4)] = v; if (/set-fte-(saved|error)$/.test(route())) resetErrRoute(route(), route().replace(/-(saved|error)$/, "")); }
+    else if (k.startsWith("dp:")) { S.dp[k.slice(3)] = v; return; }
     else return;
     renderDrawer();
   });

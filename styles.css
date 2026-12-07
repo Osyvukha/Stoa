@@ -564,12 +564,12 @@ table.st2 .badge { white-space: nowrap; }
 /* store table: Time slot 170 / Committed 180 / Available 170 / Capacity use 220 / Marketplace 164 / FTE 88 */
 .card.sd .store-head { margin-bottom: 16px; }
 .card.sd .seg button { padding: 4px 14px; }
-table.t-slots { width: 100%; min-width: 760px; table-layout: fixed; border-collapse: collapse; }
-.card.sd table.t-slots th { height: 36px; padding: 0 10px; text-align: left; font-weight: 600; font-size: 14px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
-.card.sd table.t-slots td { height: 48px; padding: 0 10px; font-size: 14px; border-bottom: 1px solid #e8ebed; vertical-align: middle; }
+table.t-slots { width: 100%; min-width: 950px; table-layout: fixed; border-collapse: collapse; }
+.card.sd table.t-slots th { height: 36px; padding: 0 8px; text-align: left; font-weight: 600; font-size: 14px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+.card.sd table.t-slots td { height: 48px; padding: 0 8px; font-size: 14px; border-bottom: 1px solid #e8ebed; vertical-align: middle; }
 .card.sd table.t-slots th.r, table.t-slots td.r { text-align: right; }
 .card.sd table.t-slots tr.band td { background: var(--bg); height: 53px; padding-left: 12px; }
-.card.sd table.t-slots tr.band td.fcell { text-align: right; padding: 0 10px; }
+.card.sd table.t-slots tr.band td.fcell { text-align: right; padding: 0 8px; }
 .card.sd table.t-slots .sn { display: block; font-size: 14px; line-height: 20px; font-weight: 400; }
 .card.sd table.t-slots .shift-t { gap: 12px; }
 .card.sd table.t-slots .shift-t .sub { font-size: 12px; line-height: 16px; }
@@ -747,7 +747,7 @@ section.card[aria-labelledby="ms-h"] .ms-grid { margin-top: 12px; gap: 12px; }
 .slim { height: 40px; padding: 0 12px; flex-wrap: nowrap; }
 .st-title:has(.hd-note):not(:has(.chip-o)) { min-height: 28px; }
 .chip-o { padding: 0 12px; line-height: 22px; }
-table.t-slots { min-width: 992px; }
+table.t-slots { min-width: 950px; }
 
 /* Time slot drawer: Marketplaces closed alert (Figma 563:31268) */
 .ts-alert { display: flex; gap: 16px; padding: 16px; margin: 8px 0 20px; background: var(--red-bg); border-radius: 8px; }
@@ -772,7 +772,7 @@ table.stores.st2.has-mk thead th { height: 70px; }
 .fte-row { grid-template-columns: 88px 100px 1fr 112px; }
 .fte-row .calc { font-size: 14px; line-height: 20px; color: var(--text); } .fte-row .calc b { font-weight: 600; }
 .fte-row .load { display: inline-flex; align-items: center; gap: 6px; }
-.fte-row.over { background: #fff1ee; } .fte-row.over .load, .fte-row.over .load { color: var(--red-fg); font-weight: 600; }
+.fte-row.over { background: #fff4e6; } .fte-row.over .load, .fte-row.over .load { color: #9a3412; font-weight: 600; }
 .ov-ic { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; border-radius: 50%; background: #c92a2a; color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
 .fte-over { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; padding: 12px 16px; border-radius: 8px; background: var(--red-bg); color: var(--red-fg); font-size: 14px; line-height: 20px; }
 .fte-over .ov-ic { margin-top: 2px; } .fte-over p, .still-over p { margin: 0; } .fte-over p + p { margin-top: 4px; }
@@ -804,7 +804,7 @@ table.stores.st2.has-mk thead th { height: 70px; }
 .ts-leg .info { margin-left: 6px; }
 .fte-row.past { color: #868e96; background: #f8f9fa; } .fte-row.past .input { background: #f1f3f5; color: #868e96; } .fte-row.past .calc, .fte-row.past .load { color: #868e96; }
 .fte-row.tom { background: #eef7f6; } .tag-tom { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 10px; background: #d5f1ee; color: var(--brand); font-size: 11px; font-weight: 600; line-height: 18px; vertical-align: middle; }
-.fte-row.over.tom { background: #fff1ee; }
+.fte-row.over.tom { background: #fff4e6; }
 .ts-alert .link.sm { margin-top: 4px; display: inline-block; }
 .upd { white-space: nowrap; }
 .pt-meta .pt-last { color: var(--dimmed); }
@@ -826,8 +826,8 @@ table.stores.st2.has-mk thead th { height: 70px; }
 
 /* Overbooked row: red field + message under it; no row fill, no bottom alert */
 .fte-row.over { background: none !important; grid-template-rows: 56px auto; align-content: start; }
-.fte-row.over .calc, .fte-row.over .load { color: var(--red-fg); font-weight: 600; }
-.fte-row .ov-msg { grid-column: 2 / -1; margin: -8px 0 10px; font-size: 12px; line-height: 18px; color: #c92a2a; }
+.fte-row.over .calc, .fte-row.over .load { color: #9a3412; font-weight: 600; }
+.fte-row .ov-msg { grid-column: 2 / -1; margin: -8px 0 10px; font-size: 12px; line-height: 18px; color: #9a3412; }
 .fte-row .calc { white-space: nowrap; font-size: 13px; }
 
 /* Figma 11.27: KPI cards 9px bold title (-2%), 20px value, 11px trend, value row pinned to the bottom; band ends 12px below the cards */
