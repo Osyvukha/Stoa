@@ -427,8 +427,8 @@
       <td>${s.forecast}<span class="sub ${s.vs > 0 ? "warn" : ""}">${s.vs === null ? "No capacity" : `${signed(s.vs)}% capacity`}</span></td>
       <td class="${s.prep && s.prep >= th ? "pos" : ""}">${s.prep ? s.prep.toFixed(1) : "—"}</td><td>${s.earned ? `${s.earned} / ${s.target}` : "—"}</td></tr>`;
     }).join("");
-    const cols = withMk ? [166, 140, 56, 192, 100, 100, 206] : [226, 70, 194, 150, 150, 210];
-    const colg = `<colgroup>${cols.map(w => `<col style="width:${w}px">`).join("")}</colgroup>`;
+    const cols = withMk ? [0, 164, 52, 172, 88, 88, 180] : [0, 70, 194, 150, 150, 210];
+    const colg = `<colgroup>${cols.map(w => w ? `<col style="width:${w}px">` : "<col>").join("")}</colgroup>`;
     const nc = cols.length;
     const empty = shown.length === 0 ? `<tr><td colspan="${nc}" class="empty" style="text-align:center;padding:32px">No stores match the filters</td></tr>` : "";
     const pg = pageItems(S.page, pages).map(n => n === "…" ? "…" : `<button class="pg ${S.page === n ? "on" : ""}" data-act="page" data-n="${n}" ${S.page === n ? 'aria-current="page"' : ""}>${n}</button>`).join(" ");
