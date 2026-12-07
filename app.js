@@ -48,7 +48,7 @@
     q: "", service: "All", region: "All", page: 1, per: 10, mkOnly: false, attOpenStore: true, alertFilter: "all", ordFilter: "All",
     so: {}, sort: { k: null, d: null }, day: 0, chart: "collapsed", curId: 2, tab: "Capacity", stack: [], hl: -1, reopened: {},
     app: { prot: String(D.account.protect), th: D.thresholds.map(t => String(t[1])), thp: D.thresholds.map(t => t[3]), shw: D.thresholds.map(t => t[5]), touched: false },
-    st: null, setBase: null, storeSet: {}, dp: {}, ss: null, ssBase: null,
+    st: null, setBase: null, storeSet: {}, dp: {}, dpOver: {}, ss: null, ssBase: null,
     rsOn: true, rsResume: "20", rsBase: null, resumed: false,
     cf: null, storeNotif: {}, fteSaved: {}, shiftOv: {}, fte: null, fteBase: null, fteKey: null, keepSave: false
   };
@@ -217,7 +217,13 @@
     const fixture = id === 2 && day === 0 && !collect;
     const R = D.rng(D.hash(id + "|" + day + "|" + S.service));
     const slots = fixture ? D.timisoara.slots.map(s => Object.assign({}, s, { res: s.cap - s.com - s.av })) : genSlots(st, day, collect, R);
-    if (!collect) slots.forEach((s, i) => { if (s.cap && String(S.dp[id + ":" + i] ?? "").trim() !== "" && +S.dp[id + ":" + i] === 0) Object.assign(s, { cap: 0, com: 0, res: 0, av: 0, locked: true, internal: undefined, market: undefined }); });
+    slots.forEach(s => { s.max = s.cap; });
+    if (!collect) slots.forEach((s, i) => {
+      const raw = String(S.dp[id + ":" + i] ?? "").trim(); if (!s.cap || raw === "" || isNaN(+raw)) return;
+      const v = Math.max(0, Math.floor(+raw));
+      if (v === 0) Object.assign(s, { cap: 0, com: 0, res: 0, av: 0, locked: true, internal: undefined, market: undefined });
+      else if (v < s.cap) { s.cap = v; s.com = Math.min(s.com, v); s.res = Math.min(s.res, v - s.com); s.av = v - s.com - s.res; s.internal = undefined; s.market = undefined; }
+    });
     slots.forEach(s => { if (!s.internal) breakdown(s, collect, R, day); });
     const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT + sum(slots, "res"), capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
@@ -435,9 +441,10 @@
       <div class="seg" role="group" aria-label="Service"><button class="${m.collect ? "" : "on"}" aria-pressed="${!m.collect}" data-act="svc" data-v="All">Delivery</button><button class="${m.collect ? "on" : ""}" aria-pressed="${m.collect}" data-act="svc" data-v="Collect">Collect</button></div></div>`;
   const mkCell = (s, collect) => collect ? "—" : slotClosed(s) ? '<span class="badge sm b-red">Closed</span>' : '<span class="badge sm b-green">Open</span>';
   function storeTable(m, variant) {
-    const id = m.id, dpCell = (id, s, i) => { const off = !s.cap && !s.locked, v = off ? 0 : (S.dp[id + ":" + i] ?? DEL_P[i]); return `<input class="input num sm" type="number" min="0" step="1" value="${v}" ${off ? "disabled" : ""} data-k="dp:${id}:${i}" aria-label="Delivery capacity, ${s.r}">`; }, slotRow = (s, i) => {
+    const id = m.id, dpCell = (id, s, i) => { const off = !s.cap && !s.locked, key = id + ":" + i, raw = S.dp[key], v = off ? 0 : (raw === undefined || String(raw).trim() === "" ? s.cap : raw), over = !!S.dpOver[key] && !off, hid = `dp-h-${id}-${i}`;
+      return `<input class="input num sm${over ? " err" : ""}" type="number" min="0" max="${s.max}" step="1" value="${v}" ${off ? "disabled" : ""} data-k="dp:${id}:${i}" data-max="${s.max}" aria-label="Delivery capacity, ${s.r}" aria-describedby="${hid}"${over ? ' aria-invalid="true"' : ""}>${off ? "" : `<span class="dp-h${over ? " err" : ""}" id="${hid}"${over ? ' role="alert"' : ""}>${over ? `Max ${s.max}. Add pickers to raise.` : `max ${s.max}`}</span>`}`; }, slotRow = (s, i) => {
       const used = s.cap - s.av, p = pct(used, s.cap);
-      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td><td>${dpCell(id, s, i)}</td><td>${s.com}</td><td>${s.res}</td><td>${s.av}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${mkCell(s, m.collect)}</td><td></td></tr>`;
+      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td><td>${dpCell(id, s, i)}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.com}</td><td>${s.res}</td><td>${s.av}</td><td>${mkCell(s, m.collect)}</td><td></td></tr>`;
     };
     let rows = "";
     SHIFTS.forEach((g, si) => {
@@ -447,7 +454,7 @@
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
     return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${mkRow}
-      <div class="tscroll"><table class="t-slots"><colgroup><col style="width:114px"><col style="width:138px"><col style="width:136px"><col style="width:120px"><col style="width:120px"><col style="width:120px"><col style="width:104px"><col style="width:104px"></colgroup><thead><tr><th>Time slot</th><th>Delivery capacity</th><th>Committed orders</th><th><span class="th-in">Reserved orders</span></th><th>Available orders</th><th>Capacity use</th><th>Marketplaces</th><th class="r">FTE</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tscroll"><table class="t-slots"><colgroup><col style="width:114px"><col style="width:158px"><col style="width:140px"><col style="width:100px"><col style="width:100px"><col style="width:100px"><col style="width:104px"><col style="width:104px"></colgroup><thead><tr><th>Time slot</th><th>Delivery capacity</th><th>Capacity use</th><th>Committed orders</th><th><span class="th-in">Reserved orders</span></th><th>Available orders</th><th>Marketplaces</th><th class="r">FTE</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
@@ -809,7 +816,7 @@
     else if (k === "ss:norm") S.ss.norm = v;
     else if (k === "rs:resume") S.rsResume = v;
     else if (k.startsWith("fte:")) { S.fte[+k.slice(4)] = v; if (/set-fte-(saved|error)$/.test(route())) resetErrRoute(route(), route().replace(/-(saved|error)$/, "")); }
-    else if (k.startsWith("dp:")) { S.dp[k.slice(3)] = v; return; }
+    else if (k.startsWith("dp:")) { if (S.dpOver[k.slice(3)]) { delete S.dpOver[k.slice(3)]; ev.target.classList.remove("err"); ev.target.removeAttribute("aria-invalid"); const h = document.getElementById(ev.target.getAttribute("aria-describedby")); if (h) { h.className = "dp-h"; h.removeAttribute("role"); h.textContent = "max " + ev.target.dataset.max; } } return; }
     else return;
     renderDrawer();
   });
@@ -819,7 +826,9 @@
     if (k.startsWith("thp:")) { S.st.thp[+k.slice(4)] = v; renderDrawer(); }
     else if (k === "service") { S.service = v; render(); }
     else if (k === "region") { S.region = v; S.page = 1; render(); }
-    else if (k.startsWith("dp:")) { S.dp[k.slice(3)] = v; render(); }
+    else if (k.startsWith("dp:")) { const mx = +ev.target.dataset.max, n = Math.floor(+v); let val = v;
+      if (String(v).trim() === "" || isNaN(n) || n < 0) val = ""; else if (n > mx) { val = String(mx); S.dpOver[k.slice(3)] = true; } else { val = String(n); delete S.dpOver[k.slice(3)]; }
+      S.dp[k.slice(3)] = val; if (val === "") delete S.dpOver[k.slice(3)]; render(); }
     else if (k === "per") { S.per = +v; S.page = 1; render(); }
     else if (k === "store") { if (v === "__all") go("r19/default"); else go(storeRoute(+v, P.chart || S.chart)); }
     else if (k === "period") { S.day = +v; render(); }
