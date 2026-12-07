@@ -556,7 +556,7 @@ table.slots { min-width: 860px; }
 .hd-note + .chip-o { margin-left: 0; }
 .slim { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--bg); border-radius: 8px; padding: 8px 12px; margin: 12px 0 0; font-size: 12px; flex-wrap: wrap; }
 .link.strong { color: var(--brand); text-decoration: underline; font-weight: 500; }
-table.st2 { width: 100%; min-width: 1000px; }
+table.st2 { width: 100%; min-width: 960px; }
 table.st2 td { height: 53px; }
 table.st2 td.fte-v { color: var(--brand); font-weight: 600; }
 table.st2 .badge { white-space: nowrap; }
@@ -907,3 +907,11 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 .card.sd table.t-slots td:nth-child(2) .input.num.sm { vertical-align: middle; }
 .card.sd table.t-slots th:nth-child(n+4):nth-child(-n+6), .card.sd table.t-slots th:nth-child(n+4):nth-child(-n+6) .th-in { white-space: normal; line-height: 18px; }
 .card.sd table.t-slots thead th { padding-top: 4px; padding-bottom: 4px; }
+
+/* Demo-only country switcher (not part of the product design) */
+.demo-cc { position: fixed; right: 12px; bottom: 12px; z-index: 45; display: flex; align-items: center; gap: 4px; padding: 3px 6px; background: #fff; border: 1px dashed #6b7280; border-radius: 16px; font-size: 12px; color: #374151; }
+.demo-cc-t { padding: 0 4px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; }
+.demo-cc button { min-width: 28px; height: 24px; padding: 0 6px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: #374151; font: inherit; font-weight: 600; cursor: pointer; }
+.demo-cc button[aria-pressed="true"] { background: #374151; color: #fff; }
+.demo-cc button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
+@media print { .demo-cc { display: none; } }

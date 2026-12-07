@@ -247,12 +247,12 @@
     const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT + sum(slots, "res"), capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
     let kpis;
-    if (fixture) kpis = [["Available pickers", "7", "+1", 1], ["Productivity, picks/h", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast vs capacity", "+2%", "+1%", 1], ["Earned, lei · target 40.5k", "36.2k", "", 1]];
-    else if (closed) kpis = [["Available pickers", "0", "", 1], ["Productivity, picks/h", "—", "", 1], ["Items to prepare", "0", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast vs capacity", "—", "", 1], ["Earned, lei · target —", "—", "", 1]];
+    if (fixture) kpis = [["Available pickers", "7", "+1", 1], ["Productivity, picks/h", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast vs capacity", "+2%", "+1%", 1], ["Earned, " + D.cur + " · target " + D.num("40.5k"), D.num("36.2k"), "", 1]];
+    else if (closed) kpis = [["Available pickers", "0", "", 1], ["Productivity, picks/h", "—", "", 1], ["Items to prepare", "0", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast vs capacity", "—", "", 1], ["Earned, " + D.cur + " · target —", "—", "", 1]];
     else {
       const pick = Math.max(1, Math.round(st.fte * 1.55 * (collect ? .4 : 1))), vsF = capT ? Math.round((fcT / capT - 1) * 100) : 0, [ek, tk] = earnedK(id, st);
       kpis = [["Available pickers", String(pick), "+" + d(), 1], ["Productivity, picks/h", String(36 + (D.hash(id) % 15)), "+" + d(), 1], ["Items to prepare", String(Math.round(comT * 1.11)), "+" + d() + "%", 1], ["Prep time, min/item", st.prep.toFixed(1), "+0." + d(), 1],
-        ["Capacity use", util + "%", "+" + d() + "%", 1], ["Forecast vs capacity", signed(vsF) + "%", "+" + d() + "%", 1], ["Earned, lei · target " + tk, ek, "", 1]];
+        ["Capacity use", util + "%", "+" + d() + "%", 1], ["Forecast vs capacity", signed(vsF) + "%", "+" + d() + "%", 1], ["Earned, " + D.cur + " · target " + D.num(tk), D.num(ek), "", 1]];
     }
     return { id, st, slots, fixture, closed, collect, capT, fcT, comT, comPct: pct(comT, capT), kpis };
   }
@@ -394,7 +394,7 @@
   // ---------- All stores ----------
   const openAllCount = () => ALL.filter(s => closedN(s) === 0).length;
   // Sorting (All stores): one active column; asc -> desc -> none. Rows without a value ('—', 'No capacity') are always last, ties by store name.
-  const earnNum = e => { if (!e) return null; const m = /^([\d.]+)\s*([MkK]?)/.exec(e); return m ? parseFloat(m[1]) * (/M/.test(m[2]) ? 1000 : 1) : null; };
+  const earnNum = e => { if (!e) return null; const m = /^([\d.,]+)\s*([MkK]?)/.exec(e); return m ? parseFloat(m[1].replace(",", ".")) * (/M/.test(m[2]) ? 1000 : 1) : null; };
   const SORT_KEY = {
     mk: v => { const n = closedN(ALL[v.id]); return n === "all" ? 99 : n; },
     fte: v => v.fte,
@@ -427,7 +427,7 @@
       <td>${s.forecast}<span class="sub ${s.vs > 0 ? "warn" : ""}">${s.vs === null ? "No capacity" : `${signed(s.vs)}% capacity`}</span></td>
       <td class="${s.prep && s.prep >= th ? "pos" : ""}">${s.prep ? s.prep.toFixed(1) : "—"}</td><td>${s.earned ? `${s.earned} / ${s.target}` : "—"}</td></tr>`;
     }).join("");
-    const cols = withMk ? [201, 180, 70, 154, 121, 121, 153] : [226, 70, 194, 150, 150, 210];
+    const cols = withMk ? [166, 140, 56, 192, 100, 100, 206] : [226, 70, 194, 150, 150, 210];
     const colg = `<colgroup>${cols.map(w => `<col style="width:${w}px">`).join("")}</colgroup>`;
     const nc = cols.length;
     const empty = shown.length === 0 ? `<tr><td colspan="${nc}" class="empty" style="text-align:center;padding:32px">No stores match the filters</td></tr>` : "";
@@ -446,7 +446,7 @@
           <select class="select" data-k="service" aria-label="Service">${["All", "Fast delivery", "Same day", "Next day", "Collect"].map(x => `<option ${S.service === x ? "selected" : ""} value="${x}">Service: ${x}</option>`).join("")}</select>
           <select class="select" data-k="region" aria-label="Region">${D.regions.map(x => `<option ${S.region === x ? "selected" : ""} value="${x}">Region: ${x}</option>`).join("")}</select></div>
         ${banner}
-        <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr><th>Store</th>${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("FTE", "fte")}${sortTh("Capacity use", "use")}${sortTh("Forecast", "fc")}${sortTh("Prep, min", "prep")}${sortTh("Earned, lei", "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
+        <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr><th>Store</th>${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("FTE", "fte")}${sortTh("Capacity use", "use")}${sortTh("Orders forecast", "fc")}${sortTh("Prep, min/item", "prep")}${sortTh("Earned / target, " + D.cur, "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
         <div class="pager"><span>${shown.length ? `${from + 1}–${from + shown.length} of ${totalN}` : `0 of ${totalN}`}</span><div class="pager-r"><div class="pages"><button class="pg" data-act="page" data-n="${Math.max(1, S.page - 1)}" aria-label="Previous page" ${S.page === 1 ? "disabled" : ""}>${svg('<path d="m15 6-6 6 6 6"/>', 14)}</button>${pg}<button class="pg" data-act="page" data-n="${Math.min(pages, S.page + 1)}" aria-label="Next page" ${S.page === pages ? "disabled" : ""}>${svg('<path d="m9 6 6 6-6 6"/>', 14)}</button></div><span class="per">Per page <select class="select sm" data-k="per" aria-label="Per page"><option ${S.per === 10 ? "selected" : ""}>10</option><option ${S.per === 25 ? "selected" : ""}>25</option></select></span></div></div>
       </section>`;
     return shell(inner, "Capacity", `${settingsBtn()}<label for="period">Period</label>${periodSelect()}`, kp);
@@ -518,7 +518,7 @@
     const f = S.ordFilter, list = rows.filter(r => f === "All" || r.status === f), cnt = s => rows.filter(r => r.status === s).length;
     const kp = [["Open orders", String(rows.filter(r => r.status !== "Delivered").length * 4), "+6%", 1], ["Late orders", String(cnt("Late") * 2), "+2", 0], ["Avg. delivery time", Math.round(41 / df) + " min", "−1 min", 1], ["Cancelled today", String(Math.round(9 * df)), "+1", 0]];
     const inner = ph + `<section class="card"><h5 style="margin-bottom:12px">Orders</h5><div class="pills" role="group" aria-label="Status">${["All", "Picking", "Ready", "On route", "Delivered", "Late"].map(k => `<button class="pill ${f === k ? "on" : ""}" aria-pressed="${f === k}" data-act="ofilter" data-k="${k}">${k}${k === "All" ? "" : " · " + cnt(k)}</button>`).join("")}</div>
-      <div class="tscroll"><table><thead><tr><th>Order</th><th>Store</th><th>Channel</th><th>Time slot</th><th>Items</th><th>Status</th><th>Value, lei</th></tr></thead><tbody>${list.slice(0, 15).map(r => `<tr><td>#${r.n}</td><td>${storeLink(r.st.id)}</td><td>${r.ch}</td><td>${r.slot}</td><td>${r.items}</td><td>${stBadge(r.status)}</td><td>${r.val}</td></tr>`).join("")}</tbody></table></div>
+      <div class="tscroll"><table><thead><tr><th>Order</th><th>Store</th><th>Channel</th><th>Time slot</th><th>Items</th><th>Status</th><th>Value, ${D.cur}</th></tr></thead><tbody>${list.slice(0, 15).map(r => `<tr><td>#${r.n}</td><td>${storeLink(r.st.id)}</td><td>${r.ch}</td><td>${r.slot}</td><td>${r.items}</td><td>${stBadge(r.status)}</td><td>${r.val}</td></tr>`).join("")}</tbody></table></div>
       <div class="pager"><span>Showing ${Math.min(15, list.length)} of ${list.length}</span></div></section>`;
     return shell(inner, "Orders", `<label for="period">Period</label>${periodSelect()}`, kp, "orders");
   }
@@ -711,7 +711,7 @@
   const push = () => { S.stack.push(route()); };
   function alertAction(a, id) {
     if (a === "Reopen") {
-      if (id >= 0 && ALL[id] && !ALL[id].cap) { const st = ALL[id], prev = Object.assign({}, st), prevAlerts = D.alerts.slice(); Object.assign(st, { status: "OPEN", fte: 2, used: 0, cap: 400, vs: Math.round((st.forecast / 400 - 1) * 100), prep: 1.2, earned: "0.0M", target: "10.0M" }); D.alerts = D.alerts.filter(x => x.s.split(" · ")[0] !== st.name || !/^Closed/.test(x.t)); render();
+      if (id >= 0 && ALL[id] && !ALL[id].cap) { const st = ALL[id], prev = Object.assign({}, st), prevAlerts = D.alerts.slice(); Object.assign(st, { status: "OPEN", fte: 2, used: 0, cap: 400, vs: Math.round((st.forecast / 400 - 1) * 100), prep: 1.2, earned: D.num("0.0M"), target: D.num("10.0M") }); D.alerts = D.alerts.filter(x => x.s.split(" · ")[0] !== st.name || !/^Closed/.test(x.t)); render();
         toastUndo(st.name + " reopened", "Undo", () => { Object.keys(st).forEach(k => delete st[k]); Object.assign(st, prev); D.alerts = prevAlerts; render(); }); }
       else toast("Store reopened");
       return;
@@ -907,4 +907,16 @@
 
   window.addEventListener("hashchange", () => { $tip.style.display = "none"; S.hl = -1; render(); });
   render();
+
+  // DEMO ONLY (not part of the design): country switcher, outside the app layout, hidden in print and in embedded frames.
+  if (!EMBED && D.countries) {
+    const box = document.createElement("div"); box.className = "demo-cc"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Demo only: country");
+    box.innerHTML = `<span class="demo-cc-t">Demo</span>` + Object.keys(D.countries).map(k => `<button type="button" data-cc="${k}" aria-pressed="${k === D.country}" aria-label="${D.countries[k].label}" title="${D.countries[k].label}">${k.toUpperCase()}</button>`).join("");
+    box.addEventListener("click", ev => {
+      const b = ev.target.closest("[data-cc]"); if (!b || b.dataset.cc === D.country) return;
+      lsSet("stoa.country", b.dataset.cc);
+      const u = new URL(location.href); u.searchParams.set("c", b.dataset.cc); location.href = u.toString(); location.reload();
+    });
+    document.body.appendChild(box);
+  }
 })();

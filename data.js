@@ -106,4 +106,52 @@ window.DATA = {
   D.all = out;
   const PREP = { "Bd. Timișoara 26": 1.9, "Șos. Pipera 45": 1.3, "Calea Victoriei 200": 1.1, "Bd. Iuliu Maniu 300": 1.4, "Șos. Ștefan cel Mare 12": 1.5, "Șos. Mihai Bravu 20": 1.7, "Calea Rahovei 266": 1.3, "Bd. Unirii 35": 1.4 };
   out.forEach(s => { if (s.prep === undefined) s.prep = s.cap ? Math.round((1 + D.rng(D.hash(s.name))() * 0.9) * 10) / 10 : null; });
+
+  /* DEMO ONLY (not part of the design): country switcher. Swaps store names, districts and currency labels; all numbers stay identical.
+     RO is the default and leaves the data above untouched. Selected via ?c=gr|rs|ro|cz|be (persisted in localStorage). */
+  const COUNTRIES = {
+    ro: { label: "Romania", cur: "lei", fmt: v => v, best: "Victoriei", money: v => v + " lei" },
+    gr: { label: "Greece", cur: "€", best: "Patission", money: v => v + " €",
+      regions: ["Athens Center", "Kifisia", "Glyfada", "Marousi", "Peristeri", "Piraeus"],
+      fixtures: ["Leof. Alexandras 133", "Leof. Kifisias 410", "Leof. Vouliagmenis 26", "Leof. Syngrou 45", "Patission 200", "Leof. Mesogeion 300", "Ermou 12", "Leof. Athinon 20", "Peiraios 266", "Panepistimiou 35"],
+      streets: ["Leof. Marathonos", "Leof. Poseidonos", "Akadimias", "Stadiou", "Solonos", "Vasilissis Sofias", "Leof. Amalias", "Tsimiski", "Egnatia", "Leof. Thivon", "Leof. Kifisou", "Iera Odos", "Patriarchou Ioakeim", "Kolokotroni", "Ippokratous", "Leof. Vasilissis Olgas", "Leof. Dimokratias", "Leof. Papagou", "Mitropoleos", "Agiou Konstantinou", "Leof. Irakleiou", "Kallidromiou", "Leof. Nikis", "Panormou", "Aiolou", "Leof. Pentelis"] },
+    rs: { label: "Serbia", cur: "RSD", best: "Nemanjina", money: v => v + " RSD",
+      regions: ["Vračar", "Novi Beograd", "Zemun", "Savski Venac", "Palilula", "Zvezdara"],
+      fixtures: ["Bulevar kralja Aleksandra 133", "Bulevar oslobođenja 410", "Knez Mihailova 26", "Bulevar Mihajla Pupina 45", "Nemanjina 200", "Bulevar despota Stefana 300", "Zemunski put 12", "Cara Dušana 20", "Takovska 266", "Terazije 35"],
+      streets: ["Bulevar Zorana Đinđića", "Knez Miloša", "Resavska", "Njegoševa", "Makedonska", "Kralja Milana", "Alekse Nenadovića", "Mileševska", "Vojvode Stepe", "Pariske komune", "Ustanička", "Brankova", "Dalmatinska", "Francuska", "Kneginje Ljubice", "Jurija Gagarina", "Bulevar vojvode Mišića", "Studentski trg", "Kosovska", "Svetogorska", "Višnjička", "Cvijićeva", "Gospodar Jovanova", "Požeška", "Admirala Geprata", "Rakovička"] },
+    cz: { label: "Czechia", cur: "Kč", best: "Wilsonova", money: v => v + " Kč",
+      regions: ["Praha 1", "Praha 2", "Praha 3", "Praha 4", "Praha 5", "Praha 6"],
+      fixtures: ["Vinohradská 133", "Evropská 410", "Václavské náměstí 26", "Na Příkopě 45", "Wilsonova 200", "Žitná 300", "Karlovo náměstí 12", "Sokolovská 20", "Politických vězňů 266", "Revoluční 35"],
+      streets: ["Italská", "Korunní", "Francouzská", "Seifertova", "Budějovická", "Olšanská", "Plzeňská", "Bělehradská", "Vodičkova", "Vršovická", "Nuselská", "Dejvická", "Patočkova", "Táborská", "Anglická", "Legerova", "Jeseniova", "Kolbenova", "Českomoravská", "Argentinská", "Žižkova", "Spálená", "Kamýcká", "Voctářova", "Na Poříčí"] },
+    be: { label: "Belgium", cur: "€", best: "Toison d'Or", money: v => "€" + v,
+      regions: ["Ixelles", "Schaerbeek", "Uccle", "Etterbeek", "Anderlecht", "Saint-Gilles"],
+      fixtures: ["Chaussée d'Ixelles 133", "Avenue Louise 410", "Boulevard Anspach 26", "Rue Neuve 45", "Avenue de la Toison d'Or 200", "Chaussée de Waterloo 300", "Rue Royale 12", "Avenue de Tervueren 20", "Rue de la Loi 266", "Boulevard Lemonnier 35"],
+      streets: ["Avenue de la Couronne", "Chaussée de Charleroi", "Rue Belliard", "Avenue Brugmann", "Rue du Midi", "Chaussée de Mons", "Avenue Churchill", "Rue Haute", "Avenue Rogier", "Chaussée de Haecht", "Rue de Stassart", "Place Flagey", "Avenue de Cortenbergh", "Rue Van Eyck", "Chaussée de Louvain", "Boulevard Poincaré", "Rue Blaes", "Rue de Flandre", "Boulevard Léopold II", "Avenue Molière", "Rue Dansaert", "Chaussée de Gand", "Rue des Palais", "Avenue Slegers", "Rue Gray"] }
+  };
+  D.countries = COUNTRIES;
+  let cc = "ro";
+  try { const q = (location.search.match(/[?&]c=([a-z]{2})/) || [])[1], st = localStorage.getItem("stoa.country"); cc = COUNTRIES[q] ? q : COUNTRIES[st] ? st : "ro"; localStorage.setItem("stoa.country", cc); } catch (e) {}
+  D.country = cc;
+  const C = COUNTRIES[cc];
+  D.cur = C.cur;
+  // Decimal comma outside Romania (RO keeps today's display); money strings follow the country's currency placement.
+  D.num = v => cc === "ro" ? String(v) : String(v).replace(".", ",");
+  D.money = v => C.money(D.num(v));
+  D.kpisAll[4] = ["Best store · " + C.best, D.money("128k"), "+6%", 1];
+  if (cc !== "ro") {
+    const oldNames = out.map(s => s.name), oldRegions = D.regions.slice(1);
+    const R2 = rng(D.hash("names|" + cc)), taken = new Set();
+    out.forEach((s, i) => {
+      let name = i < 10 ? C.fixtures[i] : "";
+      while (!name || taken.has(name)) name = C.streets[Math.floor(R2() * C.streets.length)] + " " + (1 + Math.floor(R2() * 320));
+      taken.add(name); s.name = name;
+      const n = +s.region.replace("Sector ", ""); s.region = C.regions[n - 1]; s.sub = s.region + " · " + s.kind;
+      if (s.earned) { s.earned = D.num(s.earned); s.target = D.num(s.target); }
+    });
+    D.regions = ["All"].concat(C.regions);
+    D.alerts.forEach(a => {
+      const parts = a.s.split(" · "), i = oldNames.indexOf(parts[0]);
+      if (i >= 0) a.s = [out[i].name, out[i].region, parts[2]].join(" · ");
+    });
+  }
 })(window.DATA);
