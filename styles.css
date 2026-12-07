@@ -897,3 +897,4 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 .kpi { justify-content: space-between; }
 .kpi .v { margin-top: auto; }
 .kpi .v b { font-family: var(--font); }
+.card.sd table.t-slots tr.locked td:not(:first-child):not(:nth-child(2)) { color: #5c6770; }

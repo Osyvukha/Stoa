@@ -217,6 +217,7 @@
     const fixture = id === 2 && day === 0 && !collect;
     const R = D.rng(D.hash(id + "|" + day + "|" + S.service));
     const slots = fixture ? D.timisoara.slots.map(s => Object.assign({}, s, { res: s.cap - s.com - s.av })) : genSlots(st, day, collect, R);
+    if (!collect) slots.forEach((s, i) => { if (s.cap && String(S.dp[id + ":" + i] ?? "").trim() !== "" && +S.dp[id + ":" + i] === 0) Object.assign(s, { cap: 0, com: 0, res: 0, av: 0, locked: true, internal: undefined, market: undefined }); });
     slots.forEach(s => { if (!s.internal) breakdown(s, collect, R, day); });
     const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT + sum(slots, "res"), capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
@@ -434,9 +435,9 @@
       <div class="seg" role="group" aria-label="Service"><button class="${m.collect ? "" : "on"}" aria-pressed="${!m.collect}" data-act="svc" data-v="All">Delivery</button><button class="${m.collect ? "on" : ""}" aria-pressed="${m.collect}" data-act="svc" data-v="Collect">Collect</button></div></div>`;
   const mkCell = (s, collect) => collect ? "—" : slotClosed(s) ? '<span class="badge sm b-red">Closed</span>' : '<span class="badge sm b-green">Open</span>';
   function storeTable(m, variant) {
-    const id = m.id, dpCell = (id, s, i) => { const off = !s.cap, v = off ? 0 : (S.dp[id + ":" + i] ?? DEL_P[i]); return `<input class="input num sm" type="number" min="0" step="1" value="${v}" ${off ? "disabled" : ""} data-k="dp:${id}:${i}" aria-label="Delivery pickers, ${s.r}">`; }, slotRow = (s, i) => {
+    const id = m.id, dpCell = (id, s, i) => { const off = !s.cap && !s.locked, v = off ? 0 : (S.dp[id + ":" + i] ?? DEL_P[i]); return `<input class="input num sm" type="number" min="0" step="1" value="${v}" ${off ? "disabled" : ""} data-k="dp:${id}:${i}" aria-label="Delivery pickers, ${s.r}">`; }, slotRow = (s, i) => {
       const used = s.cap - s.av, p = pct(used, s.cap);
-      return `<tr><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td><td>${dpCell(id, s, i)}</td><td>${s.com}</td><td>${s.res}</td><td>${s.av}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${mkCell(s, m.collect)}</td><td></td></tr>`;
+      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td><td>${dpCell(id, s, i)}</td><td>${s.com}</td><td>${s.res}</td><td>${s.av}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${mkCell(s, m.collect)}</td><td></td></tr>`;
     };
     let rows = "";
     SHIFTS.forEach((g, si) => {
@@ -818,6 +819,7 @@
     if (k.startsWith("thp:")) { S.st.thp[+k.slice(4)] = v; renderDrawer(); }
     else if (k === "service") { S.service = v; render(); }
     else if (k === "region") { S.region = v; S.page = 1; render(); }
+    else if (k.startsWith("dp:")) { S.dp[k.slice(3)] = v; render(); }
     else if (k === "per") { S.per = +v; S.page = 1; render(); }
     else if (k === "store") { if (v === "__all") go("r19/default"); else go(storeRoute(+v, P.chart || S.chart)); }
     else if (k === "period") { S.day = +v; render(); }
