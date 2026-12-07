@@ -564,7 +564,7 @@ table.st2 .badge { white-space: nowrap; }
 /* store table: Time slot 170 / Committed 180 / Available 170 / Capacity use 220 / Marketplace 164 / FTE 88 */
 .card.sd .store-head { margin-bottom: 16px; }
 .card.sd .seg button { padding: 4px 14px; }
-table.t-slots { width: 100%; min-width: 950px; table-layout: fixed; border-collapse: collapse; }
+table.t-slots { width: 100%; min-width: 956px; table-layout: fixed; border-collapse: collapse; }
 .card.sd table.t-slots th { height: 36px; padding: 0 8px; text-align: left; font-weight: 600; font-size: 14px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
 .card.sd table.t-slots td { height: 48px; padding: 0 8px; font-size: 14px; border-bottom: 1px solid #e8ebed; vertical-align: middle; }
 .card.sd table.t-slots th.r, table.t-slots td.r { text-align: right; }
@@ -747,7 +747,7 @@ section.card[aria-labelledby="ms-h"] .ms-grid { margin-top: 12px; gap: 12px; }
 .slim { height: 40px; padding: 0 12px; flex-wrap: nowrap; }
 .st-title:has(.hd-note):not(:has(.chip-o)) { min-height: 28px; }
 .chip-o { padding: 0 12px; line-height: 22px; }
-table.t-slots { min-width: 950px; }
+table.t-slots { min-width: 956px; }
 
 /* Time slot drawer: Marketplaces closed alert (Figma 563:31268) */
 .ts-alert { display: flex; gap: 16px; padding: 16px; margin: 8px 0 20px; background: var(--red-bg); border-radius: 8px; }
