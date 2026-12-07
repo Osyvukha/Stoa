@@ -226,7 +226,6 @@ td { padding: 8px; border-bottom: 1px solid #e9ecef; vertical-align: middle; }
   .menu.collapsed { width: 72px; }
   .menu.collapsed .lbl, .menu.collapsed .brand-name, .menu.collapsed .lang select { display: none; }
   .menu.collapsed .label { visibility: hidden; white-space: nowrap; height: 28px; overflow: hidden; }
-  .menu.collapsed .logo { justify-content: center; gap: 2px; padding: 0 4px; }
   .menu.collapsed .logo-tile { margin-right: 0; }
   .menu.collapsed .logo-tile { margin-right: 0; }
   .menu.collapsed .item { justify-content: center; padding: 0; gap: 0; width: 40px; margin: 0 auto; position: relative; border-left: 0; border-radius: 4px; }
@@ -917,3 +916,10 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 .demo-cc button[aria-pressed="true"] { background: #374151; color: #fff; }
 .demo-cc button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
 @media print { .demo-cc { display: none; } }
+
+@media (min-width: 901px) {
+  .menu .logo, .menu.collapsed .logo { position: relative; flex-direction: row; align-items: flex-start; justify-content: flex-start; height: 72px; margin-bottom: 0; padding: 2px 0 0 16px; }
+  .menu .logo .menu-toggle { position: absolute; top: 1px; right: 16px; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; }
+  .menu.collapsed .logo { padding-left: 24px; }
+  .menu.collapsed .logo .menu-toggle { top: 38px; right: auto; left: 22px; width: 28px; height: 28px; }
+}
