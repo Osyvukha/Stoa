@@ -1,6 +1,6 @@
 // Single source of truth for mock data. Copied from Figma "Stoa - Draft 4 11.26.2026" (working page).
 window.DATA = {
-  // used/cap = capacity use today; earned/target in lei (strings as shown in Figma); prep = min/item
+  // used/cap = capacity use today; orders so far / target are computed from forecast x share (see ordersOf in app.js); prep = min/item
   stores: [
     { name: "Calea Floreasca 133", sub: "Sector 1 · Hub", status: "CLOSED", fte: 0, used: null, cap: null, forecast: 420, vs: null, prep: null, earned: null, target: null },
     { name: "Șos. Colentina 410", sub: "Sector 2 · Store", status: "CLOSED", fte: 0, used: null, cap: null, forecast: 350, vs: null, prep: null, earned: null, target: null },
@@ -16,7 +16,7 @@ window.DATA = {
   regions: ["All", "Sector 1", "Sector 2", "Sector 3", "Sector 4", "Sector 5", "Sector 6"],
   // [label, value, change vs the same time yesterday, direction 1 up / 0 down]
   kpisAll: [
-    ["Capacity use", "82%", "+4%", 1], ["Forecast vs capacity", "+12%", "+3%", 1], ["Revenue vs target", "−10%", "−2%", 1],
+    ["Capacity use", "82%", "+4%", 1], ["Forecast vs capacity", "+12%", "+3%", 1], ["Orders vs target", "−10%", "−2%", 1],
     ["Available FTE", "96.5", "+8.5", 1], ["Best store · Victoriei", "128k lei", "+6%", 1]
   ],
   // priority: high | med | low. type keys match the filter pills. Actions: Reopen / Update / Manage / Review / Add picker
@@ -100,8 +100,9 @@ window.DATA = {
     for (const s of out.slice(10)) { if (n === want) break; if (n > want && s.cap && hot(s)) { s.used = Math.round(s.cap * .75); n--; } else if (n < want && s.cap && !hot(s) && s.status === "OPEN") { s.used = Math.round(s.cap * .9); n++; } }
     for (const s of out.slice(10)) { if (n <= want) break; if (!s.cap && s.status === "CLOSED") { /* closed stores stay closed */ } } }
   out.forEach(s => {
-    if (s.earned === undefined && s.cap) { const e = s.used * s.k; s.earned = e.toFixed(1) + "M"; s.target = (e * s.ratio).toFixed(1) + "M"; }
-    else if (s.earned === undefined) { s.earned = null; s.target = null; }
+    // Orders so far today / target (target = today's forecast). Share of target delivered per Figma fixture; generated stores use their own ratio.
+    const FR = [0, 0, .894, .899, .902, .903, .914, .901, .886, .903];
+    s.share = s.cap ? (s.ratio ? 1 / s.ratio : FR[s.id]) : null; // orders so far = forecast x share (see ordersOf in app.js)
   });
   D.all = out;
   const PREP = { "Bd. Timișoara 26": 1.9, "Șos. Pipera 45": 1.3, "Calea Victoriei 200": 1.1, "Bd. Iuliu Maniu 300": 1.4, "Șos. Ștefan cel Mare 12": 1.5, "Șos. Mihai Bravu 20": 1.7, "Calea Rahovei 266": 1.3, "Bd. Unirii 35": 1.4 };
@@ -137,7 +138,7 @@ window.DATA = {
   // Decimal comma outside Romania (RO keeps today's display); money strings follow the country's currency placement.
   D.num = v => cc === "ro" ? String(v) : String(v).replace(".", ",");
   D.money = v => C.money(D.num(v));
-  D.kpisAll[4] = ["Best store · " + C.best, D.money("128k"), "+6%", 1];
+  D.kpisAll[4] = ["Best store · " + C.best, "751 orders", "+6%", 1];
   if (cc !== "ro") {
     const oldNames = out.map(s => s.name), oldRegions = D.regions.slice(1);
     const R2 = rng(D.hash("names|" + cc)), taken = new Set();
@@ -146,7 +147,6 @@ window.DATA = {
       while (!name || taken.has(name)) name = C.streets[Math.floor(R2() * C.streets.length)] + " " + (1 + Math.floor(R2() * 320));
       taken.add(name); s.name = name;
       const n = +s.region.replace("Sector ", ""); s.region = C.regions[n - 1]; s.sub = s.region + " · " + s.kind;
-      if (s.earned) { s.earned = D.num(s.earned); s.target = D.num(s.target); }
     });
     D.regions = ["All"].concat(C.regions);
     D.alerts.forEach(a => {
