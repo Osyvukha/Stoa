@@ -478,21 +478,21 @@
     const id = m.id, dpCell = (id, s, i) => { const off = !s.cap && !s.locked, key = id + ":" + i, raw = S.dp[key], v = off ? 0 : (raw === undefined || String(raw).trim() === "" ? s.cap : raw), over = !off && +v > s.max, hid = `dp-h-${id}-${i}`;
       return `<input class="input num sm${over ? " err" : ""}" type="number" min="0" step="1" value="${v}" ${off ? "disabled" : ""} data-k="dp:${id}:${i}" data-max="${s.max}" aria-label="Delivery capacity, ${s.r}" aria-describedby="${hid}"${over ? ' aria-invalid="true"' : ""}>${off ? "" : `<span class="dp-h${over ? " err" : ""}" id="${hid}"${over ? ' role="alert"' : ""}>${over ? `Max ${s.max}. Add pickers to raise.` : `max ${s.max}`}</span>`}`; }, slotRow = (s, i) => {
       const used = s.cap - s.av, p = pct(used, s.cap);
-      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td><td>${mkCell(s, m.collect)}</td><td>${dpCell(id, s, i)}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.cap ? `<span class="ofc">${s.fc}<span class="sub">${pctS(s.fc, s.cap)} capacity</span></span>` : "—"}</td><td>${s.com}</td><td>${s.res}</td><td>${s.av}</td><td></td></tr>`;
+      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td>${noMkView ? "" : `<td>${mkCell(s, m.collect)}</td>`}<td>${dpCell(id, s, i)}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.cap ? `<span class="ofc">${s.fc}<span class="sub">${pctS(s.fc, s.cap)} capacity</span></span>` : "—"}</td><td>${s.com}</td><td>${s.res}</td><td>${s.av}</td><td></td></tr>`;
     };
     let rows = "";
     SHIFTS.forEach((g, si) => {
       const open = S.so[g.n] !== false, fv = shiftToday(id, si);
-      rows += `<tr class="band"><td colspan="8"><button class="shift-t" data-act="sgrp" data-s="${g.n}" aria-expanded="${open}" aria-label="${g.n}, ${g.r}">${open ? I.down : I.right}<span><span class="sn">${g.n}</span><span class="sub">${g.r}</span></span></button></td><td class="fcell"><span class="fv">${f1(fv)}</span><button class="upd" data-act="update-shift" data-s="${si}" aria-label="Set pickers for ${g.n}">Set pickers</button></td></tr>`;
+      rows += `<tr class="band"><td colspan="${noMkView ? 7 : 8}"><button class="shift-t" data-act="sgrp" data-s="${g.n}" aria-expanded="${open}" aria-label="${g.n}, ${g.r}">${open ? I.down : I.right}<span><span class="sn">${g.n}</span><span class="sub">${g.r}</span></span></button></td><td class="fcell"><span class="fv">${f1(fv)}</span><button class="upd" data-act="update-shift" data-s="${si}" aria-label="Set pickers for ${g.n}">Set pickers</button></td></tr>`;
       if (open) rows += m.slots.map((s, i) => [s, i]).slice(g.from, g.to).map(([s, i]) => slotRow(s, i)).join("");
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
     return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${noMkView ? `<div class="nomk-alert" role="status">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}<span>This store does not work with marketplaces.</span></div>` : ""}${mkRow}
-      <div class="tscroll"><table class="t-slots"><colgroup><col style="width:12.5%"><col style="width:12%"><col style="width:15%"><col style="width:14%"><col style="width:11%"><col style="width:9%"><col style="width:8.5%"><col style="width:9%"><col style="width:9%"></colgroup><thead><tr><th>Time slot</th><th>Marketplaces</th><th>Delivery capacity</th><th>Capacity use</th><th>Orders<br>forecast</th><th>Committed<br>orders</th><th><span class="th-in">Reserved<br>orders</span></th><th>Available<br>orders</th><th class="r">FTE</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tscroll"><table class="t-slots">${noMkView ? '<colgroup><col style="width:16.5%"><col style="width:18%"><col style="width:18%"><col style="width:11%"><col style="width:9%"><col style="width:8.5%"><col style="width:9%"><col style="width:9%"></colgroup>' : '<colgroup><col style="width:12.5%"><col style="width:12%"><col style="width:15%"><col style="width:14%"><col style="width:11%"><col style="width:9%"><col style="width:8.5%"><col style="width:9%"><col style="width:9%"></colgroup>'}<thead><tr><th>Time slot</th>${noMkView ? "" : "<th>Marketplaces</th>"}<th>Delivery capacity</th><th>Capacity use</th><th>Orders<br>forecast</th><th>Committed<br>orders</th><th><span class="th-in">Reserved<br>orders</span></th><th>Available<br>orders</th><th class="r">FTE</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
-    noMkView = !!P.noMk;
+    noMkView = !!P.noMk || (S.nomkStore === P.id && NOMK.includes(P.id));
     const m = buildModel(P.id), expanded = (P.chart || S.chart) === "expanded", al = storeAlerts(m), v = P.variant;
     const controls = `${settingsBtn()}<label for="store">Store</label>${storeCombo(m.id)}<label for="period">Period</label>${periodSelect()}`;
     crumbHtml = `<nav class="crumbs" aria-label="Breadcrumb"><button type="button" class="link" data-act="all-stores">&lt; All stores</button></nav>`;
@@ -773,7 +773,7 @@
       case "page": S.page = +t.dataset.n; render(); break;
       case "all-stores": go("r19/default"); break;
       case "search": { const n = $app.querySelector('[data-k="q"]'); S.q = n ? n.value : S.q; S.qd = undefined; S.page = 1; render(); break; }
-      case "store": go(storeRoute(+t.dataset.id, "collapsed")); break;
+      case "store": { const sid = +t.dataset.id; S.nomkStore = noMkView && NOMK.includes(sid) ? sid : null; go(S.nomkStore === 2 ? "r2/no-marketplaces" : storeRoute(sid, "collapsed")); break; }
       case "alert": alertAction(t.dataset.a, +t.dataset.id); break;
       case "ofilter": S.ordFilter = t.dataset.k; render(); break;
       case "svc": S.service = t.dataset.v; render(); break;
