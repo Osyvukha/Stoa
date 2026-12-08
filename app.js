@@ -36,10 +36,10 @@
   const ROUTES = [
     ["Notifications (R19–R20)", [["r19/default", "R19 · All stores · 13 notifications (default)"], ["r19/one", "R19 · All stores · 1 notification"], ["r19/zero", "R19 · All stores · 0 notifications"], ["r19/collapsed", "R19 · All stores · 13 notifications · collapsed"], ["r19/one-collapsed", "R19 · All stores · 1 notification · collapsed"], ["r19/alerts-drawer", "R19–R20 · Notifications drawer over All stores"], ["r20/thresholds", "R20 · Notification settings · Account level"]]],
     ["Same-day control and settings (R6–R7, R55)", [["r6/main", "R6–R7 · Main · FTE column with 7-day sparkline (panel closed)"], ["r55/account-settings", "R55 · Account settings panel"], ["r6/main-no-marketplaces", "R6–R7 · Main · stores without marketplaces"]]],
-    ["Store detail (R2, R6–R7)", [["r2/collapsed", "R2 · Committed breakdown"], ["r2/timeslot", "R2 · Time slot details drawer"], ["r2/expanded", "R2 · Capacity vs. forecast · expanded"], ["r2/closed", "R2 · Closed store"], ["r2/no-marketplaces", "R2 · Store without marketplaces"], ["r6/set-fte", "R6–R7 · Set FTE for a shift (opened from Store detail)"], ["r6/set-fte-error", "R6–R7 · Set FTE for a shift · error"], ["r6/set-fte-saved", "R6–R7 · Set FTE for a shift · saved"]]],
+    ["Store detail (R2, R6–R7)", [["r2/collapsed", "R2 · Committed breakdown"], ["r2/timeslot", "R2 · Time slot details drawer"], ["r2/store-settings", "R2 · Store settings drawer (opened from Store detail)"], ["r2/expanded", "R2 · Capacity vs. forecast · expanded"], ["r2/closed", "R2 · Closed store"], ["r2/no-marketplaces", "R2 · Store without marketplaces"], ["r6/set-fte", "R6–R7 · Set FTE for a shift (opened from Store detail)"], ["r6/set-fte-error", "R6–R7 · Set FTE for a shift · error"], ["r6/set-fte-saved", "R6–R7 · Set FTE for a shift · saved"]]],
     ["Design options (R39, R40)", [["r39/option4", "R39 · Option 4 status column"], ["r39/option2", "R39 · Option 2 header chips"], ["r39/option5", "R39 · Option 5 slim banner"], ["r40/a", "R40 · Variant A"], ["r40/b", "R40 · Variant B"]]],
     ["Access and roles (R24–R25)", [["r24/signin", "R24–R25 · Desktop · Sign in"], ["r24/signin-mobile", "R24–R25 · Mobile · Sign in"]]],
-    ["Extra states and placeholders (no Figma frame)", [["r2/store-settings", "Store settings panel (store detail)"], ["r21/restriction", "Order restriction"], ["store/12/collapsed", "Generated store (placeholder data)"], ["orders", "Orders"], ["picking", "In-store picking"], ["couriers", "Couriers"]]]
+    ["Extra states and placeholders (no Figma frame)", [["r21/restriction", "Order restriction"], ["store/12/collapsed", "Generated store (placeholder data)"], ["orders", "Orders"], ["picking", "In-store picking"], ["couriers", "Couriers"]]]
   ];
   const EMBED = /[?&]embed\b/.test(location.search);
 
@@ -100,7 +100,7 @@
   const SHIFTS = [{ n: "Shift A", r: "08:00 – 12:00", ch: "08:00–12:00", from: 0, to: 4 }, { n: "Shift B", r: "12:00 – 16:00", ch: "12:00–16:00", from: 4, to: 6 }];
   const IN_W = { "Same day": .6, "Fast delivery": .25, "Next day": .15 };
   const MK_W = { Wolt: .6, Bolt: .2, Glovo: .2 };
-  const PERIODS = ["Today (26 Nov)", "Tomorrow (Fri 27 Nov)", ...D.days.slice(2)];
+  const PERIODS = ["Today, 26 Nov", "Tomorrow, Fri 27 Nov", ...D.days.slice(2)];
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
   const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
   const DEL_P = [4, 3, 5, 4, 3, 6];
@@ -619,10 +619,10 @@
     const over = [];
     const rows = D.week.map((d, i) => { const v = ok[i] ? numOf(S.fte[i]) : null, cap = v === null ? null : Math.round(v * K), fc = week[i].fc, ob = cap !== null && fc > cap;
       if (ob) over.push({ d, n: fc - cap });
-      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i], "FTE on " + d)} data-step=".5"${ob ? ' aria-describedby="warn-fte-'+i+'"' : ""}>${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">Steps of 0.5</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span><span class="load">${fc} · ${cap ? pct(fc, cap) + "%" : "—"}</span>${ob ? `<span class="ov-msg" id="warn-fte-${i}">Overbooked by ${fc - cap} orders. Marketplaces will close earlier.</span>` : ""}</div>`; }).join("");
+      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i], "FTE on " + d)} data-step=".5"${ob ? ' aria-describedby="warn-fte-'+i+'"' : ""}>${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">Steps of 0.5</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span>${ob ? `<span class="ov-msg" id="warn-fte-${i}">Overbooked, marketplaces will close earlier.</span>` : ""}</div>`; }).join("");
     return drawerShell("Set pickers (FTE)", `${saved ? savedAlert("Changes saved", "FTE updated. Capacity recalculated.") : ""}<div class="body"><h3 class="sft">${sh.n} · ${sh.ch}</h3>
       <p class="desc">Enter FTE for this shift for the next 7 days, starting today. Slot capacity in the store view is planned per slot and can differ.</p>
-      <div class="fte-row fte-h"><span>Day</span><span>FTE</span><span>Est. capacity</span><span>Forecast · load</span></div>${rows}</div>`,
+      <div class="fte-row fte-h"><span>Day</span><span>FTE</span><span>Est. capacity</span></div>${rows}</div>`,
       `<footer class="actions"><button class="btn" data-act="close">${saved ? "Close" : "Cancel"}</button><button class="btn filled" data-act="save-fte" ${dirty && !invalid ? "" : "disabled"}>Save changes</button></footer>`);
   }
 
@@ -635,13 +635,22 @@
     const tabs = [["Capacity", "Capacity"], ["Resources", "Resources"], ["Orders", `Orders (${s.com})`]];
     const intT = total(s.internal), mkT = total(s.market), tot = Math.max(1, intT + mkT), ip = Math.round(intT / tot * 100), mp = collect || !mkT ? 0 : 100 - ip;
     const util = pct(s.cap - s.av, s.cap);
-    const group = (color, label, o) => `<h6 class="ts-grp"><i style="background:${color}"></i>${label} (${total(o)})</h6>${Object.entries(o).map(([n, v]) => `<div class="ts-row"><span>${n}</span><b>${v}</b></div>`).join("") || '<div class="ts-row"><span>No orders</span><b>0</b></div>'}`;
+    // Orders forecast on service level: one service at a time (Delivery / Collect), same figures as the slot's forecast
+    const fcService = (s) => {
+      const colF = Math.round(s.fc * 0.24), delF = s.fc - colF, w0 = Object.assign({}, s.internal, s.market), wsum = Object.values(w0).reduce((a, b) => a + b, 0);
+      const w = !collect && wsum > 0 && !w0.Collect ? w0 : { "Same day": 43, Wolt: 17, Bolt: 6, Glovo: 6 }, keys = Object.keys(w), ws = keys.reduce((a, k) => a + w[k], 0);
+      const raw = keys.map(k => delF * w[k] / ws), fl = raw.map(Math.floor); let left = delF - fl.reduce((a, b) => a + b, 0);
+      raw.map((r, i) => [r - fl[i], i]).sort((x, y) => y[0] - x[0]).forEach(([, i]) => { if (left > 0) { fl[i]++; left--; } });
+      const rows = Object.assign(Object.fromEntries(keys.map((k, i) => [k, fl[i]])), { Collect: colF });
+      return `<div class="ts-card"><div class="ts-hd"><h6>Orders forecast by service</h6></div>${Object.entries(rows).map(([n, v], i) => `<div class="ts-row${i % 2 ? " z" : ""}"><span>${n}</span><b>${v}</b></div>`).join("")}</div>`;
+    };
+    const group = (color, label, o) => `<h6 class="ts-grp"><i style="background:${color}"></i>${label} (${total(o)})</h6>${Object.entries(o).map(([n, v], i) => `<div class="ts-row${i % 2 ? " z" : ""}"><span>${n}</span><b>${v}</b></div>`).join("") || '<div class="ts-row"><span>No orders</span><b>0</b></div>'}`;
     let body;
-    if (S.tab === "Capacity") body = `${!collect && s.cap > 0 && slotClosed(s) ? `<div class="ts-alert" role="status"><svg class="al-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg><div><b>Marketplaces closed for this time slot</b><p>Closed at ${mkLimit()}% full, now ${util}%. ${s.av} left for your own channel. <button type="button" class="link sm" data-act="account-settings">Protection threshold: ${prot()}%.</button></p></div></div>` : ""}<div class="ts-sum"><div class="ts-head"><b>${s.cap ? util + "%" : "—"}</b><span>Capacity use</span></div>
-        <div class="ts-bar" role="img" aria-label="Committed ${s.com}, reserved ${s.res}, available ${s.av} of ${s.cap} orders">${(() => { let left = 100; return [["com", s.com], ["res", s.res], ["av", s.av]].map(([c, v]) => { const w = s.cap > 0 ? Math.max(0, Math.min(left, v / s.cap * 100)) : 0; left -= w; return w > 0 ? `<i class="sq ${c}" style="width:${w.toFixed(3)}%"></i>` : ""; }).join(""); })()}</div>
-        <div class="ts-leg">${[["sq tot", "Total capacity", s.cap], ["sq com", "Committed", s.com], ["sq res", "Reserved" + "\u0001", s.res], ["sq av", "Available", s.av], ["sq fc", "Forecast", s.fc]].map(([c, l, v]) => `<div><i class="${c}"></i><span>${l.replace("\u0001", "")}${l.includes("\u0001") ? infoIc : ""}</span><b>${v} orders</b></div>`).join("")}</div></div>
-      <div class="ts-card"><h6>Committed by type</h6>${s.com ? `<div class="ts-split" role="img" aria-label="Internal ${collect ? 100 : ip} percent"><span style="width:${collect ? 100 : ip}%;background:var(--internal)">${collect ? 100 : ip}%</span>${mp ? `<span style="width:${mp}%;background:#c65200">${mp}%</span>` : ""}</div>` : '<p class="sub" style="margin:8px 0">No committed orders in this time slot</p>'}
-        ${s.com ? group("var(--internal)", collect ? "Collect orders" : "Internal orders", s.internal) + (collect ? "" : group("#c65200", "Marketplace orders", s.market)) : ""}</div>`;
+    if (S.tab === "Capacity") body = `<div class="ts-sum"><div class="ts-head"><b>${s.cap ? util + "%" : "—"}</b><span>Capacity use</span></div>
+        <div class="ts-leg">${[["sq tot", "Total capacity (Orders)", s.cap], ["sq com", "Committed", s.com], ["sq res", "Reserved" + "\u0001", s.res], ["sq av", "Available", s.av], ["sq fc", "Forecast", s.fc]].map(([c, l, v], i) => `<div${i % 2 ? ' class="z"' : ""}><span>${l.replace("\u0001", "")}</span><b>${v}</b></div>`).join("")}</div></div>
+      <div class="ts-card"><h6>Orders committed by type</h6>${s.com ? `<div class="ts-split" role="img" aria-label="Internal ${collect ? 100 : ip} percent"><span style="width:${collect ? 100 : ip}%;background:var(--internal)">${collect ? 100 : ip}%</span>${mp ? `<span style="width:${mp}%;background:#c65200">${mp}%</span>` : ""}</div>` : '<p class="sub" style="margin:8px 0">No committed orders in this time slot</p>'}
+        ${s.com ? group("var(--internal)", collect ? "Collect" : "Internal", s.internal) + (collect ? "" : group("#c65200", "Marketplace", s.market)) : ""}${!collect && s.cap > 0 && slotClosed(s) ? `<div class="ts-alert" role="status"><svg class="al-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg><div><b>Marketplaces closed at ${mkLimit()}% full</b><p><button type="button" class="link sm" data-act="account-settings">Protection threshold: ${prot()}%.</button></p></div></div>` : ""}</div>
+      ${s.cap && s.fc ? fcService(s) : ""}`;
     else if (S.tab === "Resources") {
       const fte = shiftToday(P.id, idx < 4 ? 0 : 1), need = Math.max(1, Math.ceil(s.com / 40)), short = s.cap ? Math.max(0, Math.ceil(need - fte * 2)) : 0;
       const roles = ["Picker", "Picker", "Packer", "Shift lead"], ppl = Array.from({ length: Math.round(fte * 2) }, (_, i) => ({ n: NAMES[(D.hash(P.id) + i * 3) % NAMES.length], role: roles[i % 4], load: Math.round(55 + R() * 45) }));
@@ -654,7 +663,7 @@
       const rows = Array.from({ length: n }, (_, i) => ({ id: 61000 + (D.hash(P.id + "o" + i) % 9000), ch: chans[Math.floor(i * chans.length / Math.max(1, n))], it: 4 + Math.floor(R() * 28), st: states[Math.min(states.length - 1, Math.floor(i * states.length / Math.max(1, n)))] }));
       body = `<div class="ts-card"><h6>Orders in this time slot</h6>${rows.map(r => `<div class="ts-row" style="align-items:center"><span>#${r.id}<span class="sub">${r.ch} · ${r.it} items</span></span>${stBadge(r.st === "Ready for pickup" ? "Ready" : r.st)}</div>`).join("") || '<div class="ts-row"><span>No orders yet</span></div>'}${chans.length > n ? `<div class="ts-row"><span class="sub">Showing ${n} of ${chans.length}</span></div>` : ""}</div>`;
     }
-    return drawerShell("Time slot details: " + s.r, `<div class="body">${body}</div>`, "", "Time slot details");
+    return drawerShell("Time slot details: " + s.r, `<div class="body">${body}</div>`, `<footer class="actions"><button class="btn" data-act="close">Close</button></footer>`, "Time slot details");
   }
 
   // ---------- sign in ----------
