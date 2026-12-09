@@ -129,7 +129,7 @@
   const NOMK = [2, 6, 8]; let noMkView = false;
   const mkBadge = st => {
     if (noMkView && NOMK.includes(st.id)) return `<span class="badge sm b-gray">No marketplaces</span>`;
-    const n = closedN(st), tipC = `Protection threshold ${prot()}%. Closes marketplaces above ${mkLimit()}% full. Change in Settings`;
+    const n = closedN(st), tipC = `Marketplaces close above ${mkLimit()}% full. Change in Settings`;
     if (n === "all") return `<span class="badge sm b-red" title="${tipC}">Closed</span>`;
     if (n) return `<span class="badge sm b-orange" title="${tipC}">Closed for ${n} ${n === 1 ? "slot" : "slots"}</span>`;
     const tip = st.cap && pct(st.used, st.cap) > mkLimit() ? ` title="No slot above ${mkLimit()}% full. Tightest slot: ${tightest(st)}%"` : "";
@@ -492,7 +492,7 @@
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
-    noMkView = !!P.noMk || (S.nomkStore === P.id && NOMK.includes(P.id));
+    noMkView = !!P.noMk || NOMK.includes(P.id); // a store without marketplaces looks the same however it is opened
     const m = buildModel(P.id), expanded = (P.chart || S.chart) === "expanded", al = storeAlerts(m), v = P.variant;
     const controls = `${settingsBtn()}<label for="store">Store</label>${storeCombo(m.id)}<label for="period">Period</label>${periodSelect()}`;
     crumbHtml = `<nav class="crumbs" aria-label="Breadcrumb"><button type="button" class="link" data-act="all-stores">&lt; All stores</button></nav>`;
@@ -572,6 +572,7 @@
 
   // Settings side panel: Account settings (Capacity + Notifications), Notification settings (Notifications only), Store settings
   const thErr = (v, i) => { const u = D.thresholds[i][2]; return badNum(v) || (u === "min/item" ? +String(v).replace(",", ".") > 10 : (!/^\d+$/.test(String(v).trim()) || +v > 1000)); };
+  const limShow = v => /^\d+$/.test(String(v).trim()) && +v <= 100 ? String(100 - +v) : v; // Settings show the closing level (80), the model keeps the protected share (20)
   const protBad = v => !/^\d+$/.test(String(v).trim()) || +v > 100;
   function notifSection(st, desc, noHead) {
     return `${noHead ? "" : '<h6 class="sec">Notifications</h6>'}<p class="desc" style="margin-bottom:16px">${desc || "Manage active notifications, trigger thresholds and priority levels."}</p>
@@ -584,7 +585,7 @@
     const bad = protBad(st.prot) || st.th.some((v, i) => st.shw[i] && thErr(v, i));
     const pBad = protBad(st.prot), pChanged = !pBad && +st.prot !== +S.app.prot;
     const live = pChanged ? impactText(thImpact(+S.app.prot, +st.prot)) : "";
-    const cap = acc ? `<h6 class="sec first">Capacity</h6><div class="cap-row pt"><div id="pt-l"><span class="lbl">Own-channel protection threshold, %</span><span class="sub">Marketplaces close when less than this share of capacity is left.</span></div><span class="ctl"><input ${numAttr("prot", st.prot, pBad, "Own-channel protection threshold, %")} aria-describedby="pt-l pt-meta">${pBad ? '<span class="err-msg">Enter 0–100</span>' : ""}</span></div><div class="pt-meta" id="pt-meta"><span class="pt-live" role="status" aria-live="polite">${live}</span></div>` : "";
+    const cap = acc ? `<h6 class="sec first">Capacity</h6><div class="cap-row pt"><div id="pt-l"><span class="lbl">Marketplace closing threshold, %</span><span class="sub">Marketplaces close when more than this share of capacity is used.</span></div><span class="ctl"><input ${numAttr("prot", limShow(st.prot), pBad, "Marketplace closing threshold, %")} aria-describedby="pt-l pt-meta">${pBad ? '<span class="err-msg">Enter 0–100</span>' : ""}</span></div><div class="pt-meta" id="pt-meta"><span class="pt-live" role="status" aria-live="polite">${live}</span></div>` : "";
     const store = P.drawer === "snotif", title = acc ? "Account settings · All your stores" : store ? "Notification settings · " + ALL[P.id].name : "Notification settings · All your stores";
     return drawerShell(title, `<div class="body set-body">${cap}${notifSection(st, store ? "Override the account notification settings for this store only." : "", !acc)}</div>`,
       `<footer class="actions"><button class="btn" data-act="close">Cancel</button><button class="btn filled" data-act="save-settings" ${dirty && !bad ? "" : "disabled"}>Save changes</button></footer>`);
@@ -619,7 +620,7 @@
     const over = [];
     const rows = D.week.map((d, i) => { const v = ok[i] ? numOf(S.fte[i]) : null, cap = v === null ? null : Math.round(v * K), fc = week[i].fc, ob = cap !== null && fc > cap;
       if (ob) over.push({ d, n: fc - cap });
-      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i], "FTE on " + d)} data-step=".5"${ob ? ' aria-describedby="warn-fte-'+i+'"' : ""}>${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">Steps of 0.5</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span>${ob ? `<span class="ov-msg" id="warn-fte-${i}">${noMkView ? "Overbooked." : "Overbooked, marketplaces will close earlier."}</span>` : ""}</div>`; }).join("");
+      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i], "FTE on " + d)} data-step=".5"${ob ? ' aria-describedby="warn-fte-'+i+'"' : ""}>${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">Steps of 0.5</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span>${ob ? `<span class="ov-msg" id="warn-fte-${i}">${P.noMk || NOMK.includes(P.id) ? "Overbooked." : "Overbooked, marketplaces will close earlier."}</span>` : ""}</div>`; }).join("");
     return drawerShell("Set pickers (FTE)", `${saved ? savedAlert("Changes saved", "FTE updated. Capacity recalculated.") : ""}<div class="body"><h3 class="sft">${sh.n} · ${sh.ch}</h3>
       <p class="desc">Enter FTE for this shift for the next 7 days, starting today. Slot capacity in the store view is planned per slot and can differ.</p>
       <div class="fte-row fte-h"><span>Day</span><span>FTE</span><span>Est. capacity</span></div>${rows}</div>`,
@@ -633,7 +634,7 @@
     S.tab = "Capacity"; // tabs removed: the drawer shows the capacity view only
     const R = D.rng(D.hash(P.id + "ts" + P.slot + S.day + S.service));
     const tabs = [["Capacity", "Capacity"], ["Resources", "Resources"], ["Orders", `Orders (${s.com})`]];
-    const noMk = noMkView, ownO = noMk ? Object.assign({}, s.internal, { [Object.keys(s.internal)[0] || "Same day"]: (s.internal[Object.keys(s.internal)[0]] || 0) + total(s.market) }) : s.internal, mkO = noMk ? {} : s.market;
+    const noMk = !!P.noMk || NOMK.includes(P.id), ownO = noMk ? Object.assign({}, s.internal, { [Object.keys(s.internal)[0] || "Same day"]: (s.internal[Object.keys(s.internal)[0]] || 0) + total(s.market) }) : s.internal, mkO = noMk ? {} : s.market;
     const intT = total(ownO), mkT = total(mkO), tot = Math.max(1, intT + mkT), ip = Math.round(intT / tot * 100), mp = collect || !mkT ? 0 : 100 - ip;
     const util = pct(s.cap - s.av, s.cap);
     // Orders forecast on service level: one service at a time (Delivery / Collect), same figures as the slot's forecast
@@ -650,7 +651,7 @@
     if (S.tab === "Capacity") body = `<div class="ts-sum"><div class="ts-head"><b>${s.cap ? util + "%" : "—"}</b><span>Capacity use</span></div>
         <div class="ts-leg">${[["sq tot", "Total capacity (Orders)", s.cap], ["sq com", "Committed", s.com], ["sq res", "Reserved" + "\u0001", s.res], ["sq av", "Available", s.av], ["sq fc", "Forecast", s.fc]].map(([c, l, v], i) => `<div${i % 2 ? ' class="z"' : ""}><span>${l.replace("\u0001", "")}</span><b>${v}</b></div>`).join("")}</div></div>
       <div class="ts-card"><h6>Orders committed by type</h6>${s.com ? `<div class="ts-split" role="img" aria-label="Internal ${collect ? 100 : ip} percent"><span style="width:${collect ? 100 : ip}%;background:var(--internal)">${collect ? 100 : ip}%</span>${mp ? `<span style="width:${mp}%;background:#c65200">${mp}%</span>` : ""}</div>` : '<p class="sub" style="margin:8px 0">No committed orders in this time slot</p>'}
-        ${s.com ? group("var(--internal)", collect ? "Collect" : "Internal", ownO) + (collect || noMk ? "" : group("#c65200", "Marketplace", mkO)) : ""}${!collect && !noMk && s.cap > 0 && slotClosed(s) ? `<div class="ts-alert" role="status"><svg class="al-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg><div><b>Marketplaces closed at ${mkLimit()}% full</b><p><button type="button" class="link sm" data-act="account-settings">Protection threshold: ${prot()}%.</button></p></div></div>` : ""}</div>
+        ${s.com ? group("var(--internal)", collect ? "Collect" : "Internal", ownO) + (collect || noMk ? "" : group("#c65200", "Marketplace", mkO)) : ""}${!collect && !noMk && s.cap > 0 && slotClosed(s) ? `<div class="ts-alert" role="status"><svg class="al-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg><div><b>Marketplaces closed at ${mkLimit()}% full</b><p><button type="button" class="link sm" data-act="account-settings">Update threshold</button></p></div></div>` : ""}</div>
       ${s.cap && s.fc ? fcService(s) : ""}`;
     else if (S.tab === "Resources") {
       const fte = shiftToday(P.id, idx < 4 ? 0 : 1), need = Math.max(1, Math.ceil(s.com / 40)), short = s.cap ? Math.max(0, Math.ceil(need - fte * 2)) : 0;
@@ -794,9 +795,9 @@
         const from = +S.app.prot, to = +nw.prot, target = closeTarget(P);
         if (from === to) { S.app = nw; toast("Changes saved"); go(target); break; }
         const im = thImpact(from, to), body = `${plural(im.n, "slot")} in ${plural(im.m, "store")} will ${im.close ? "close" : "reopen"} for marketplaces. This applies to all your stores.`;
-        openModal({ title: `Change protection threshold from ${from}% to ${to}%?`, body, ok: "Apply to all stores", onOk: () => {
+        openModal({ title: `Change marketplace closing threshold from ${100 - from}% to ${100 - to}%?`, body, ok: "Apply to all stores", onOk: () => {
           const prevProt = S.app.prot; S.app = nw; go(target);
-          toastUndo(`Threshold changed from ${from}% to ${to}%`, "Undo", () => { S.app = Object.assign({}, S.app, { prot: prevProt }); render(); });
+          toastUndo(`Closing threshold changed from ${100 - from}% to ${100 - to}%`, "Undo", () => { S.app = Object.assign({}, S.app, { prot: prevProt }); render(); });
         } });
         break;
       }
@@ -883,7 +884,7 @@
     const v = ev.target.value;
     if (k === "q") { S.qd = v; return; } // typed text is applied by the Search button or Enter
     if (k.startsWith("th:")) S.st.th[+k.slice(3)] = v;
-    else if (k === "prot") S.st.prot = v;
+    else if (k === "prot") S.st.prot = /^\d+$/.test(v.trim()) && +v <= 100 ? String(100 - +v) : v;
     else if (k === "ss:perFte") S.ss.perFte = v;
     else if (k === "ss:norm") S.ss.norm = v;
     else if (k === "rs:resume") S.rsResume = v;
