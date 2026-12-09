@@ -390,7 +390,6 @@
         <header class="top">
           <div class="top-row"><div style="display:flex;gap:12px;align-items:center"><button class="burger" data-act="menu-open" aria-label="Open menu">${I.menu}</button><div class="ttl"><h1>${title}</h1>${crumbHtml}</div></div><div class="top-controls">${controls}</div></div>
           <div class="kpis k${kpis.length}">${kpis.map(k => `<div class="kpi${k[0].length > 20 ? " wrap" : ""}${kpiHl(k[0])}"${k[4] ? ` title="${k[4]}"` : ""}><div class="t"><span>${k[0].replace("/", "/<wbr>")}</span></div><div class="v"><b>${k[1]}</b>${delta(k)}</div></div>`).join("")}</div>
-          ${focusNote()}
           ${kpis.some(k => k[2]) ? `<p class="kpi-note">Changes are vs ${S.day ? "the same weekday last week" : "yesterday at the same hour"}.</p>` : ""}
         </header>
         <div class="content ${cls || ""}">${inner}</div>
@@ -753,7 +752,6 @@
   const focusOn = () => S.focus && curP && curP.page !== "all" && curP.id === S.focus.id ? S.focus : null;
   const focusCard = ty => ({ prod: "Prep time", prepup: "Prep time", fc: "Forecast over capacity", fcslot: "Forecast over capacity", fill: "Capacity use", idle: "Capacity use" })[ty];
   const kpiHl = name => { const f = focusOn(); return f && name.startsWith(focusCard(f.ty) || "\u0000") ? " hl" : ""; };
-  const focusNote = () => { const f = focusOn(); return f ? `<p class="kpi-from">Opened from alert: ${f.tt} · the card it refers to is outlined</p>` : ""; };
   function alertAction(a, id, ty, tt) {
     if (a === "Reopen") {
       if (id >= 0 && ALL[id] && !ALL[id].cap) { const st = ALL[id], prev = Object.assign({}, st), prevAlerts = D.alerts.slice(); Object.assign(st, { status: "OPEN", fte: 2, used: 0, cap: 400, vs: Math.round((st.forecast / 400 - 1) * 100), prep: 1.2, share: 0 }); D.alerts = D.alerts.filter(x => x.s.split(" · ")[0] !== st.name || !/^Closed/.test(x.t)); render();

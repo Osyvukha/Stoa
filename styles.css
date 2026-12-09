@@ -1029,7 +1029,6 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 .toggle.static { display: flex; align-items: center; gap: 8px; cursor: default; padding-left: 0; }
 .kpi.hl { outline: 2px solid var(--primary, #0b5d52); outline-offset: 2px; animation: kpihl 4s ease-out forwards; }
 @keyframes kpihl { 0%, 70% { outline-color: var(--primary, #0b5d52); } 100% { outline-color: transparent; } }
-.kpi-from { margin: 6px 0 0; font-size: 12px; line-height: 16px; color: var(--text); text-align: right; }
 @media (prefers-reduced-motion: reduce) { .kpi.hl { animation: none; } }
 .alert-row .txt .st-link { background: none; border: 0; padding: 0; margin: 0; font: inherit; font-size: 12px; color: var(--brand); text-decoration: none; cursor: pointer; text-align: left; }
 .alert-row .txt .st-link:hover { text-decoration: underline; }
