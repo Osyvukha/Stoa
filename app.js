@@ -619,7 +619,7 @@
     const over = [];
     const rows = D.week.map((d, i) => { const v = ok[i] ? numOf(S.fte[i]) : null, cap = v === null ? null : Math.round(v * K), fc = week[i].fc, ob = cap !== null && fc > cap;
       if (ob) over.push({ d, n: fc - cap });
-      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i], "FTE on " + d)} data-step=".5"${ob ? ' aria-describedby="warn-fte-'+i+'"' : ""}>${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">Steps of 0.5</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span>${ob ? `<span class="ov-msg" id="warn-fte-${i}">Overbooked, marketplaces will close earlier.</span>` : ""}</div>`; }).join("");
+      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i], "FTE on " + d)} data-step=".5"${ob ? ' aria-describedby="warn-fte-'+i+'"' : ""}>${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">Steps of 0.5</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span>${ob ? `<span class="ov-msg" id="warn-fte-${i}">${noMkView ? "Overbooked." : "Overbooked, marketplaces will close earlier."}</span>` : ""}</div>`; }).join("");
     return drawerShell("Set pickers (FTE)", `${saved ? savedAlert("Changes saved", "FTE updated. Capacity recalculated.") : ""}<div class="body"><h3 class="sft">${sh.n} · ${sh.ch}</h3>
       <p class="desc">Enter FTE for this shift for the next 7 days, starting today. Slot capacity in the store view is planned per slot and can differ.</p>
       <div class="fte-row fte-h"><span>Day</span><span>FTE</span><span>Est. capacity</span></div>${rows}</div>`,
@@ -633,12 +633,13 @@
     S.tab = "Capacity"; // tabs removed: the drawer shows the capacity view only
     const R = D.rng(D.hash(P.id + "ts" + P.slot + S.day + S.service));
     const tabs = [["Capacity", "Capacity"], ["Resources", "Resources"], ["Orders", `Orders (${s.com})`]];
-    const intT = total(s.internal), mkT = total(s.market), tot = Math.max(1, intT + mkT), ip = Math.round(intT / tot * 100), mp = collect || !mkT ? 0 : 100 - ip;
+    const noMk = noMkView, ownO = noMk ? Object.assign({}, s.internal, { [Object.keys(s.internal)[0] || "Same day"]: (s.internal[Object.keys(s.internal)[0]] || 0) + total(s.market) }) : s.internal, mkO = noMk ? {} : s.market;
+    const intT = total(ownO), mkT = total(mkO), tot = Math.max(1, intT + mkT), ip = Math.round(intT / tot * 100), mp = collect || !mkT ? 0 : 100 - ip;
     const util = pct(s.cap - s.av, s.cap);
     // Orders forecast on service level: one service at a time (Delivery / Collect), same figures as the slot's forecast
     const fcService = (s) => {
-      const colF = Math.round(s.fc * 0.24), delF = s.fc - colF, w0 = Object.assign({}, s.internal, s.market), wsum = Object.values(w0).reduce((a, b) => a + b, 0);
-      const w = !collect && wsum > 0 && !w0.Collect ? w0 : { "Same day": 43, Wolt: 17, Bolt: 6, Glovo: 6 }, keys = Object.keys(w), ws = keys.reduce((a, k) => a + w[k], 0);
+      const colF = Math.round(s.fc * 0.24), delF = s.fc - colF, w0 = Object.assign({}, ownO, mkO), wsum = Object.values(w0).reduce((a, b) => a + b, 0);
+      const w = !collect && wsum > 0 && !w0.Collect ? w0 : noMk ? { "Same day": 72 } : { "Same day": 43, Wolt: 17, Bolt: 6, Glovo: 6 }, keys = Object.keys(w), ws = keys.reduce((a, k) => a + w[k], 0);
       const raw = keys.map(k => delF * w[k] / ws), fl = raw.map(Math.floor); let left = delF - fl.reduce((a, b) => a + b, 0);
       raw.map((r, i) => [r - fl[i], i]).sort((x, y) => y[0] - x[0]).forEach(([, i]) => { if (left > 0) { fl[i]++; left--; } });
       const rows = Object.assign(Object.fromEntries(keys.map((k, i) => [k, fl[i]])), { Collect: colF });
@@ -649,7 +650,7 @@
     if (S.tab === "Capacity") body = `<div class="ts-sum"><div class="ts-head"><b>${s.cap ? util + "%" : "—"}</b><span>Capacity use</span></div>
         <div class="ts-leg">${[["sq tot", "Total capacity (Orders)", s.cap], ["sq com", "Committed", s.com], ["sq res", "Reserved" + "\u0001", s.res], ["sq av", "Available", s.av], ["sq fc", "Forecast", s.fc]].map(([c, l, v], i) => `<div${i % 2 ? ' class="z"' : ""}><span>${l.replace("\u0001", "")}</span><b>${v}</b></div>`).join("")}</div></div>
       <div class="ts-card"><h6>Orders committed by type</h6>${s.com ? `<div class="ts-split" role="img" aria-label="Internal ${collect ? 100 : ip} percent"><span style="width:${collect ? 100 : ip}%;background:var(--internal)">${collect ? 100 : ip}%</span>${mp ? `<span style="width:${mp}%;background:#c65200">${mp}%</span>` : ""}</div>` : '<p class="sub" style="margin:8px 0">No committed orders in this time slot</p>'}
-        ${s.com ? group("var(--internal)", collect ? "Collect" : "Internal", s.internal) + (collect ? "" : group("#c65200", "Marketplace", s.market)) : ""}${!collect && s.cap > 0 && slotClosed(s) ? `<div class="ts-alert" role="status"><svg class="al-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg><div><b>Marketplaces closed at ${mkLimit()}% full</b><p><button type="button" class="link sm" data-act="account-settings">Protection threshold: ${prot()}%.</button></p></div></div>` : ""}</div>
+        ${s.com ? group("var(--internal)", collect ? "Collect" : "Internal", ownO) + (collect || noMk ? "" : group("#c65200", "Marketplace", mkO)) : ""}${!collect && !noMk && s.cap > 0 && slotClosed(s) ? `<div class="ts-alert" role="status"><svg class="al-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg><div><b>Marketplaces closed at ${mkLimit()}% full</b><p><button type="button" class="link sm" data-act="account-settings">Protection threshold: ${prot()}%.</button></p></div></div>` : ""}</div>
       ${s.cap && s.fc ? fcService(s) : ""}`;
     else if (S.tab === "Resources") {
       const fte = shiftToday(P.id, idx < 4 ? 0 : 1), need = Math.max(1, Math.ceil(s.com / 40)), short = s.cap ? Math.max(0, Math.ceil(need - fte * 2)) : 0;
