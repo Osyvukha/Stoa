@@ -620,7 +620,7 @@
     const over = [];
     const rows = D.week.map((d, i) => { const v = ok[i] ? numOf(S.fte[i]) : null, cap = v === null ? null : Math.round(v * K), fc = week[i].fc, ob = cap !== null && fc > cap;
       if (ob) over.push({ d, n: fc - cap });
-      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i], "FTE on " + d)} data-step=".5"${ob ? ' aria-describedby="warn-fte-'+i+'"' : ""}>${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">Steps of 0.5</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span>${ob ? `<span class="ov-msg" id="warn-fte-${i}">${P.noMk || NOMK.includes(P.id) ? "Overbooked." : "Overbooked, marketplaces will close earlier."}</span>` : ""}</div>`; }).join("");
+      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i], "FTE on " + d)} data-step=".5"${ob ? ' aria-describedby="warn-fte-'+i+'"' : ""}>${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">Steps of 0.5</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span>${ob ? `<span class="ov-msg" id="warn-fte-${i}">Overbooked by ${fc - cap} orders (forecast ${fc} vs capacity ${cap}).</span>` : ""}</div>`; }).join("");
     return drawerShell("Set pickers (FTE)", `${saved ? savedAlert("Changes saved", "FTE updated. Capacity recalculated.") : ""}<div class="body"><h3 class="sft">${sh.n} · ${sh.ch}</h3>
       <p class="desc">Enter FTE for this shift for the next 7 days, starting today. Slot capacity in the store view is planned per slot and can differ.</p>
       <div class="fte-row fte-h"><span>Day</span><span>FTE</span><span>Est. capacity</span></div>${rows}</div>`,
@@ -801,7 +801,17 @@
         } });
         break;
       }
-      case "save-store-settings": S.storeSet[P.id] = { perFte: S.ss.perFte.trim(), norm: S.ss.norm.trim() }; toast("Changes saved"); go(closeTarget(P)); break;
+      case "save-store-settings": {
+        const nw = { perFte: S.ss.perFte.trim(), norm: S.ss.norm.trim() }, prev = S.storeSet[P.id], target = closeTarget(P);
+        const fromK = perFte(P.id), toK = +nw.perFte, apply = () => { S.storeSet[P.id] = nw; toast("Changes saved"); go(target); };
+        if (fromK === toK) { apply(); break; }
+        // impact preview: today's capacity and slot status under the old and the new norm
+        const was = S.service; S.service = "Delivery"; const wd = S.day; S.day = 0;
+        const a = buildModel(P.id); S.storeSet[P.id] = Object.assign({}, prev || {}, { perFte: String(toK) }); const b = buildModel(P.id);
+        if (prev) S.storeSet[P.id] = prev; else delete S.storeSet[P.id]; S.service = was; S.day = wd;
+        const full = x => x.cap > 0 && x.av === 0, chg = b.slots.filter((x, i) => full(x) !== full(a.slots[i])).length, fmt = n => n.toLocaleString("en-US");
+        openModal({ title: "Change orders per FTE?", body: `Capacity today ${fmt(a.capT)} → ${fmt(b.capT)}. ${chg ? plural(chg, "slot") + (chg === 1 ? " changes" : " change") + " status." : "No slot changes status."} Slot capacities for the next 7 days are recalculated.`, ok: "Apply", onOk: apply });
+        break; }
       case "save-rs": S.rsBase = JSON.stringify([S.rsOn, S.rsResume]); renderDrawer(); break;
       case "save-fte": {
         const key = P.id + ":" + P.shift, old = shiftWeek(P.id, P.shift), nw = S.fte.map((v, i) => ({ fte: numOf(v), fc: old[i].fc }));
