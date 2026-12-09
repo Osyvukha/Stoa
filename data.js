@@ -22,7 +22,7 @@ window.DATA = {
   // priority: high | med | low. type keys match the filter pills. Actions: Reopen / Update / Manage / Review / Add picker
   alerts: [
     { p: "high", type: "closed", t: "Closed 7 h · limit 6 h", s: "Calea Floreasca 133 · Sector 1 · Hub", a: "Reopen" },
-    { p: "high", type: "fte", t: "Closed · FTE set to 0", s: "Șos. Colentina 410 · Sector 2 · Store", a: "Set pickers (FTE)" },
+    { p: "high", type: "fte", t: "Closed · pickers set to 0", s: "Șos. Colentina 410 · Sector 2 · Store", a: "Set pickers (FTE)" },
     { p: "med", type: "prod", t: "Prep 1.9 min/item, norm 1.2", s: "Bd. Timișoara 26 · Sector 6 · Hub", a: "Manage", restricted: true },
     { p: "med", type: "prepup", t: "Prep up 1.2 → 1.7 min/item in 2 h", s: "Șos. Mihai Bravu 20 · Sector 2 · Store", a: "Review" },
     { p: "med", type: "fill", t: "Capacity 100% full by 10:00", s: "Șos. Pipera 45 · Sector 2 · Hub", a: "Review" },

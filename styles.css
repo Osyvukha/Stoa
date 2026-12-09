@@ -1019,3 +1019,8 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 
 .drawer footer.actions:has(.save-why) { flex-wrap: wrap; }
 .actions .save-why { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 18px; color: #da150b; }
+
+.kpi .v .flat { color: var(--text, #1a1b1e); font-weight: 600; font-size: 12px; line-height: 18px; display: inline-flex; align-items: center; gap: 4px; }
+.kpi .v .flat svg { width: 12px; height: 12px; }
+
+.kpi-note { margin: 6px 0 0; font-size: 12px; line-height: 16px; color: var(--dimmed, #6b7280); text-align: right; }

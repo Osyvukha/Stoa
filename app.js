@@ -232,6 +232,8 @@
     });
     return slots;
   }
+  // Orders vs target: same format as on the account page (percent vs target + change); the two numbers go in the hover text
+  const ordCard = (ek, tk) => { const p = Math.round((ek / tk - 1) * 100), h = D.hash("ord" + ek + "|" + tk); return ["Orders vs target", signed(p) + "%", (h % 2 ? "+" : "−") + (1 + h % 3) + "%", 1, `${ek} orders of ${tk} target`]; };
   function buildModel(id) {
     const st = ALL[id], day = S.day, collect = S.service === "Collect";
     const fixture = id === 2 && day === 0 && !collect;
@@ -249,13 +251,14 @@
     const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT + sum(slots, "res"), capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
     let kpis;
-    if (fixture) kpis = [["Available pickers", "7", "+1", 1], ["Productivity, picks/h", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast vs capacity", "+2%", "+1%", 1], ["Orders · target " + fcT, String(ordersOf(st, fcT)[0]), "", 1]];
-    else if (closed) kpis = [["Available pickers", "0", "", 1], ["Productivity, picks/h", "—", "", 1], ["Items to prepare", "0", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast vs capacity", "—", "", 1], ["Orders · target —", "—", "", 1]];
+    if (fixture) kpis = [["Available pickers", "7", "+1", 1], ["Productivity, picks/h", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast over capacity", "+2%", "+1%", 1], ordCard(ordersOf(st, fcT)[0], fcT)];
+    else if (closed) kpis = [["Available pickers", "—", "", 1], ["Productivity, picks/h", "—", "", 1], ["Items to prepare", "—", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast over capacity", "—", "", 1], ["Orders vs target", "—", "", 1]];
     else {
       const pick = Math.max(1, Math.round(st.fte * 1.55 * (collect ? .4 : 1))), vsF = capT ? Math.round((fcT / capT - 1) * 100) : 0, [ek, tk] = ordersOf(st, fcT);
       kpis = [["Available pickers", String(pick), "+" + d(), 1], ["Productivity, picks/h", String(36 + (D.hash(id) % 15)), "+" + d(), 1], ["Items to prepare", String(Math.round(comT * 1.11)), "+" + d() + "%", 1], ["Prep time, min/item", st.prep.toFixed(1), "+0." + d(), 1],
-        ["Capacity use", util + "%", "+" + d() + "%", 1], ["Forecast vs capacity", signed(vsF) + "%", "+" + d() + "%", 1], ["Orders · target " + tk, String(ek), "", 1]];
+        ["Capacity use", util + "%", "+" + d() + "%", 1], ["Forecast over capacity", signed(vsF) + "%", "+" + d() + "%", 1], ordCard(ek, tk)];
     }
+    kpis = [0, 4, 5, 1, 2, 3, 6].map(i => kpis[i]); // Available pickers, Capacity use, Forecast over capacity, then the rest
     return { id, st, slots, fixture, closed, collect, capT, fcT, comT, comPct: pct(comT, capT), kpis };
   }
   function storeAlerts(m) {
@@ -263,7 +266,7 @@
     if (m.fixture) return { count: 3, list: [{ p: "med", t: "Prep 1.9 min/item, norm 1.2", s: "", a: "Review" }, { p: "med", t: "Forecast +8% vs capacity", s: "09:00–10:00 · +6 orders", a: "Review" }, { p: "med", t: "Slot closed at capacity", s: "12:00–13:00 · 98% full", a: "Add picker" }] };
     let list = activeAlerts().filter(a => a.s.split(" · ")[0] === st.name).map(a => ({ p: a.p, t: a.t, s: "", a: a.a }));
     if (!list.length) {
-      if (st.status === "CLOSED") list.push({ p: "high", t: "Closed · FTE set to 0", s: "", a: "Reopen" });
+      if (st.status === "CLOSED") list.push({ p: "high", t: "Closed · pickers set to 0", s: "", a: "Reopen" });
       if (st.status === "IDLE") list.push({ p: "low", t: "Idle capacity", s: "", a: "Set pickers (FTE)" });
       if (st.vs >= 15) list.push({ p: "med", t: "Forecast +" + st.vs + "% vs capacity", s: "", a: "Review" });
       if (st.cap && pct(st.used, st.cap) >= 95) list.push({ p: "med", t: "Approaching capacity", s: "", a: "Add picker" });
@@ -363,7 +366,13 @@
   const settingsBtn = label => `<button class="settings-btn" data-act="settings">${I.gear}<span>${label}</span></button>`;
 
   // ---------- shell ----------
-  const delta = k => k[2] ? (k[3] === 2 ? `<span class="neutral">${k[2]}</span>` : `<span class="${/^[−-]/.test(k[2]) ? "down" : "up"}" title="Change against the same time yesterday">${/^[−-]/.test(k[2]) ? I.tDown : I.tUp} ${k[2]}<span class="sr"> against the same time yesterday</span></span>`) : "";
+  // Which direction is good for each KPI: 1 = up is good, -1 = up is bad, 0 = no judgement (neutral colour)
+  const kpiGood = n => /^Orders vs target|^Available (FTE|pickers)|^Productivity|^Best store/.test(n) ? 1 : /^Prep time/.test(n) ? -1 : 0;
+  const delta = k => { if (!k[2]) return ""; if (k[3] === 2) return `<span class="neutral">${k[2]}</span>`;
+    const neg = /^[−-]/.test(k[2]), fc = k[0] === "Forecast over capacity", over = fc && parseFloat(String(k[1]).replace("−", "-")) > 0, g = kpiGood(k[0]);
+    const cls = fc ? (over ? "down" : "flat") : g === 0 ? "flat" : (neg === (g < 0)) ? "up" : "down"; // green only when the change is good, red only when it is bad
+    const base = S.day ? "the same weekday last week" : "the same time yesterday";
+    return `<span class="${cls}" title="Change against ${base}">${neg ? I.tDown : I.tUp} ${k[2]}<span class="sr"> against ${base}</span></span>`; };
   let crumbHtml = ""; // breadcrumbs above the page title (Store capacity only)
   function shell(inner, title, controls, kpis, active, cls) {
     active = active || "capacity";
@@ -380,7 +389,8 @@
       <main class="main">
         <header class="top">
           <div class="top-row"><div style="display:flex;gap:12px;align-items:center"><button class="burger" data-act="menu-open" aria-label="Open menu">${I.menu}</button><div class="ttl"><h1>${title}</h1>${crumbHtml}</div></div><div class="top-controls">${controls}</div></div>
-          <div class="kpis k${kpis.length}">${kpis.map(k => `<div class="kpi${k[0].length > 20 ? " wrap" : ""}"><div class="t"><span>${k[0].replace("/", "/<wbr>")}</span></div><div class="v"><b>${k[1]}</b>${delta(k)}</div></div>`).join("")}</div>
+          <div class="kpis k${kpis.length}">${kpis.map(k => `<div class="kpi${k[0].length > 20 ? " wrap" : ""}"${k[4] ? ` title="${k[4]}"` : ""}><div class="t"><span>${k[0].replace("/", "/<wbr>")}</span></div><div class="v"><b>${k[1]}</b>${delta(k)}</div></div>`).join("")}</div>
+          ${kpis.some(k => k[2]) ? `<p class="kpi-note">Changes are vs ${S.day ? "the same weekday last week" : "yesterday at the same hour"}.</p>` : ""}
         </header>
         <div class="content ${cls || ""}">${inner}</div>
       </main></div>`;
@@ -439,12 +449,13 @@
     const empty = shown.length === 0 ? `<tr><td colspan="${nc}" class="empty" style="text-align:center;padding:32px">No stores match the filters</td></tr>` : "";
     const pg = pageItems(S.page, pages).map(n => n === "…" ? "…" : `<button class="pg ${S.page === n ? "on" : ""}" data-act="page" data-n="${n}" ${S.page === n ? 'aria-current="page"' : ""}>${n}</button>`).join(" ");
     const df = DAYF[S.day], uBase = Math.min(99, Math.round(LISTU * df * (S.service === "Collect" ? .85 : 1)));
-    const kp = [["Capacity use", uBase + "%", D.kpisAll[0][2], 1], ["Forecast vs capacity", signed(LISTV) + "%", D.kpisAll[1][2], 1]].concat(D.kpisAll.slice(2));
+    const dd = (i, f) => { if (!S.day) return D.kpisAll[i][2]; const h = D.hash("kpi" + S.day + i), n = (h % 9) - 3 || 1; return f ? signed(n * .5) : signed(n) + "%"; }; // other days: change against the same weekday last week
+    const kp = [["Capacity use", uBase + "%", dd(0), 1], ["Forecast over capacity", signed(LISTV + Math.round((df - 1) * 80)) + "%", dd(1), 1], ["Orders vs target", signed(-10 + Math.round((df - 1) * 40)) + "%", dd(2), 1], ["Available pickers", (96.5 + Math.round((df - 1) * 20) * .5).toFixed(1), dd(3, 1), 1], [D.kpisAll[4][0], Math.round(751 * df) + " orders", dd(4), 1]];
     const oa = openAllCount(), heading = `<h5 id="st-h">Stores (${ALL.length})</h5>`
       + (v === "o4" ? `<span class="hd-note">Marketplaces open: ${oa} / ${ALL.length}</span>` : "")
       + (v === "o2" ? `<span class="hd-note">Stores open on</span><span class="chip-o">Glovo 240</span><span class="chip-o">Wolt 228</span><span class="chip-o">Bolt 219</span>` : "");
     const banner = v === "o5" ? `<div class="slim"><span>${oa} of ${ALL.length} stores open on all marketplaces · ${ALL.length - oa} closed on at least one</span><button class="link strong" data-act="show-closed" aria-pressed="${S.mkOnly}">${S.mkOnly ? "Show all" : "Show them"}</button></div>` : "";
-    const attList = ["r6/main", "r20/thresholds", "r55/account-settings"].includes(P.r) ? list.map(x => x.t === "Closed · FTE set to 0" ? Object.assign({}, x, { t: "FTE set to 0" }) : x) : list;
+    const attList = ["r6/main", "r20/thresholds", "r55/account-settings"].includes(P.r) ? list.map(x => x.t === "Closed · pickers set to 0" ? Object.assign({}, x, { t: "Pickers set to 0" }) : x) : list;
     const inner = (key === "zero" ? "" : attention(attList, open, list.length)) + `
       <section class="card" aria-labelledby="st-h">
         <div class="st-title">${heading}</div>
@@ -452,7 +463,7 @@
           ${cityCombo()}
           <select class="select" data-k="service" aria-label="Service">${["All", "Fast delivery", "Same day", "Next day", "Collect"].map(x => `<option ${S.service === x ? "selected" : ""} value="${x}">Service: ${x}</option>`).join("")}</select></div>
         ${banner}
-        <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr><th>Store</th>${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("FTE", "fte")}${sortTh("Capacity use", "use")}${sortTh("Orders forecast", "fc")}${sortTh("Prep, min/item", "prep")}${sortTh("Orders / target", "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
+        <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr><th>Store</th>${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("Pickers (FTE)", "fte")}${sortTh("Capacity use", "use")}${sortTh("Orders forecast", "fc")}${sortTh("Prep, min/item", "prep")}${sortTh("Orders / target", "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
         <div class="pager"><span>${shown.length ? `${from + 1}–${from + shown.length} of ${totalN}` : `0 of ${totalN}`}</span><div class="pager-r"><div class="pages"><button class="pg" data-act="page" data-n="${Math.max(1, S.page - 1)}" aria-label="Previous page" ${S.page === 1 ? "disabled" : ""}>${svg('<path d="m15 6-6 6 6 6"/>', 14)}</button>${pg}<button class="pg" data-act="page" data-n="${Math.min(pages, S.page + 1)}" aria-label="Next page" ${S.page === pages ? "disabled" : ""}>${svg('<path d="m9 6 6 6-6 6"/>', 14)}</button></div><span class="per">Per page <select class="select sm" data-k="per" aria-label="Per page"><option ${S.per === 10 ? "selected" : ""}>10</option><option ${S.per === 25 ? "selected" : ""}>25</option></select></span></div></div>
       </section>`;
     return shell(inner, "Capacity overview", `${settingsBtn("Account settings")}<label for="period">Period</label>${periodSelect()}`, kp);
@@ -488,7 +499,7 @@
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
     return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${noMkView && !m.collect ? `<div class="nomk-alert" role="status">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}<span>This store does not work with marketplaces.</span></div>` : ""}${mkRow}
-      <div class="tscroll"><table class="t-slots">${noMkView ? '<colgroup><col style="width:16.5%"><col style="width:18%"><col style="width:18%"><col style="width:11%"><col style="width:9%"><col style="width:8.5%"><col style="width:9%"><col style="width:9%"></colgroup>' : '<colgroup><col style="width:12.5%"><col style="width:12%"><col style="width:15%"><col style="width:14%"><col style="width:11%"><col style="width:9%"><col style="width:8.5%"><col style="width:9%"><col style="width:9%"></colgroup>'}<thead><tr><th>Time slot</th>${noMkView ? "" : "<th>Marketplaces</th>"}<th>Delivery capacity</th><th>Capacity use</th><th>Orders<br>forecast</th><th>Committed<br>orders</th><th><span class="th-in">Reserved<br>orders</span></th><th>Available<br>orders</th><th class="r">FTE</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tscroll"><table class="t-slots">${noMkView ? '<colgroup><col style="width:16.5%"><col style="width:18%"><col style="width:18%"><col style="width:11%"><col style="width:9%"><col style="width:8.5%"><col style="width:9%"><col style="width:9%"></colgroup>' : '<colgroup><col style="width:12.5%"><col style="width:12%"><col style="width:15%"><col style="width:14%"><col style="width:11%"><col style="width:9%"><col style="width:8.5%"><col style="width:9%"><col style="width:9%"></colgroup>'}<thead><tr><th>Time slot</th>${noMkView ? "" : "<th>Marketplaces</th>"}<th>Delivery capacity</th><th>Capacity use</th><th>Orders<br>forecast</th><th>Committed<br>orders</th><th><span class="th-in">Reserved<br>orders</span></th><th>Available<br>orders</th><th class="r">Pickers (FTE)</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
@@ -559,14 +570,14 @@
   function alertsDrawer() {
     const act = activeAlerts(), list = act.filter(a => S.alertFilter === "all" || a.type === S.alertFilter);
     return drawerShell(`Needs attention (${act.length})`, `<div class="body"><div class="pills" role="group" aria-label="Notification type">${D.alertTypes.map(([k, l]) => `<button class="pill ${S.alertFilter === k ? "on" : ""}" aria-pressed="${S.alertFilter === k}" data-act="afilter" data-k="${k}">${S.alertFilter === k ? svg('<path d="m5 12 5 5 9-10"/>', 14, 2.5) : ""}${l}</button>`).join("")}</div>
-      ${list.map(a => `<div class="alert-row ${a.restricted ? "rs" : ""}"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b>${a.t === "Closed · FTE set to 0" ? "FTE set to 0" : a.t}</b><span>${a.s}</span></div>${a.restricted ? '<span class="restricted">RESTRICTED</span>' : ""}${alertBtn(a, idByName(a.s.split(" · ")[0]))}</div>`).join("") || '<p class="empty">No notifications of this type</p>'}</div>`,
+      ${list.map(a => `<div class="alert-row ${a.restricted ? "rs" : ""}"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b>${a.t === "Closed · pickers set to 0" ? "Pickers set to 0" : a.t}</b><span>${a.s}</span></div>${a.restricted ? '<span class="restricted">RESTRICTED</span>' : ""}${alertBtn(a, idByName(a.s.split(" · ")[0]))}</div>`).join("") || '<p class="empty">No notifications of this type</p>'}</div>`,
       "", "Needs attention", `<button class="settings-btn ns-btn" data-act="notif-settings">${I.gear}<span>Settings</span></button>`);
   }
 
   // Store page: "View all" opens this store's notifications only (no other stores)
   function storeAlertsDrawer(P) {
     const m = buildModel(P.id), al = storeAlerts(m);
-    return drawerShell(`Needs attention (${al.count})`, `<div class="body">${al.list.map(a0 => { const a = a0.a === "Manage" ? Object.assign({}, a0, { a: "Review" }) : a0; return `<div class="alert-row"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b>${a.t === "Closed · FTE set to 0" ? "FTE set to 0" : a.t}</b>${a.s ? `<span>${a.s}</span>` : ""}</div>${alertBtn(a, P.id)}</div>`; }).join("") || '<p class="empty">No notifications right now</p>'}</div>`,
+    return drawerShell(`Needs attention (${al.count})`, `<div class="body">${al.list.map(a0 => { const a = a0.a === "Manage" ? Object.assign({}, a0, { a: "Review" }) : a0; return `<div class="alert-row"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b>${a.t === "Closed · pickers set to 0" ? "Pickers set to 0" : a.t}</b>${a.s ? `<span>${a.s}</span>` : ""}</div>${alertBtn(a, P.id)}</div>`; }).join("") || '<p class="empty">No notifications right now</p>'}</div>`,
       "", "Needs attention · " + m.st.name);
   }
 
@@ -656,7 +667,7 @@
     else if (S.tab === "Resources") {
       const fte = shiftToday(P.id, idx < 4 ? 0 : 1), need = Math.max(1, Math.ceil(s.com / 40)), short = s.cap ? Math.max(0, Math.ceil(need - fte * 2)) : 0;
       const roles = ["Picker", "Picker", "Packer", "Shift lead"], ppl = Array.from({ length: Math.round(fte * 2) }, (_, i) => ({ n: NAMES[(D.hash(P.id) + i * 3) % NAMES.length], role: roles[i % 4], load: Math.round(55 + R() * 45) }));
-      body = `<div class="ts-stats"><div><span>${slotShiftName(idx)} FTE</span><b>${f1(fte)}</b></div><div><span>Needed</span><b>${need}</b></div><div><span>Orders / picker</span><b>${ppl.length ? (s.com / ppl.length).toFixed(1) : "—"}</b></div></div>
+      body = `<div class="ts-stats"><div><span>${slotShiftName(idx)} pickers (FTE)</span><b>${f1(fte)}</b></div><div><span>Needed</span><b>${need}</b></div><div><span>Orders / picker</span><b>${ppl.length ? (s.com / ppl.length).toFixed(1) : "—"}</b></div></div>
         ${short ? `<div class="alert-box red" style="margin:0 0 12px" role="status"><span>Short by ${short} ${short === 1 ? "picker" : "pickers"} for this time slot</span></div>` : ""}
         <div class="ts-card"><h6>Team on this time slot</h6>${ppl.map(p => `<div class="ts-row" style="align-items:center;gap:12px"><span style="flex:1">${p.n}<span class="sub">${p.role}</span></span><span style="width:110px">${bar(p.load)}</span><b style="width:40px;text-align:right">${p.load}%</b></div>`).join("") || '<div class="ts-row"><span>No pickers scheduled</span></div>'}</div>`;
     } else if (S.tab === "Orders") {
