@@ -340,13 +340,13 @@
   }
   function toast(msg) {
     const c = document.getElementById("toasts"); if (!c) return; placeToasts(c);
-    const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status"); d.textContent = msg; c.appendChild(d); setTimeout(() => d.remove(), 3500);
+    const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status"); d.innerHTML = `<span class="t-ic" aria-hidden="true">${I.check}</span>`; const tx = document.createElement("span"); tx.className = "t-msg"; tx.textContent = msg; d.appendChild(tx); c.appendChild(d); setTimeout(() => d.remove(), 3500);
   }
   function toastUndo(msg, label, fn) {
     const c = document.getElementById("toasts"); if (!c) return; placeToasts(c);
     const d = document.createElement("div"); d.className = "toast has-act"; d.setAttribute("role", "status");
-    const sp = document.createElement("span"); sp.textContent = msg; const b = document.createElement("button"); b.type = "button"; b.className = "toast-act"; b.textContent = label;
-    b.addEventListener("click", () => { fn(); d.remove(); }); d.append(sp, b); c.appendChild(d); setTimeout(() => d.remove(), 8000);
+    const ic = document.createElement("span"); ic.className = "t-ic"; ic.setAttribute("aria-hidden", "true"); ic.innerHTML = I.check; const sp = document.createElement("span"); sp.className = "t-msg"; sp.textContent = msg; const b = document.createElement("button"); b.type = "button"; b.className = "toast-act"; b.textContent = label;
+    b.addEventListener("click", () => { fn(); d.remove(); }); d.append(ic, sp, b); c.appendChild(d); setTimeout(() => d.remove(), 8000);
   }
   // Confirm modal (alertdialog) with its own focus trap; focus returns to the opener
   let modalOpener = null, modalCfg = null;
@@ -389,7 +389,8 @@
       <main class="main">
         <header class="top">
           <div class="top-row"><div style="display:flex;gap:12px;align-items:center"><button class="burger" data-act="menu-open" aria-label="Open menu">${I.menu}</button><div class="ttl"><h1>${title}</h1>${crumbHtml}</div></div><div class="top-controls">${controls}</div></div>
-          <div class="kpis k${kpis.length}">${kpis.map(k => `<div class="kpi${k[0].length > 20 ? " wrap" : ""}"${k[4] ? ` title="${k[4]}"` : ""}><div class="t"><span>${k[0].replace("/", "/<wbr>")}</span></div><div class="v"><b>${k[1]}</b>${delta(k)}</div></div>`).join("")}</div>
+          <div class="kpis k${kpis.length}">${kpis.map(k => `<div class="kpi${k[0].length > 20 ? " wrap" : ""}${kpiHl(k[0])}"${k[4] ? ` title="${k[4]}"` : ""}><div class="t"><span>${k[0].replace("/", "/<wbr>")}</span></div><div class="v"><b>${k[1]}</b>${delta(k)}</div></div>`).join("")}</div>
+          ${focusNote()}
           ${kpis.some(k => k[2]) ? `<p class="kpi-note">Changes are vs ${S.day ? "the same weekday last week" : "yesterday at the same hour"}.</p>` : ""}
         </header>
         <div class="content ${cls || ""}">${inner}</div>
@@ -398,10 +399,15 @@
 
   // ---------- attention card ----------
   const idByName = n => ALL.findIndex(s => s.name === n);
-  function alertBtn(a, id) { return `<button class="act" data-act="alert" data-a="${a.a}" data-id="${id}">${a.a}</button>`; }
+  const alertStore = (name, rest) => { const id = idByName(name); return id < 0 ? `<span>${name}${rest ? " · " + rest : ""}</span>` : `<span><button class="st-link" data-act="store" data-id="${id}">${name}</button>${rest ? " · " + rest : ""}</span>`; };
+  const alertHint = { "Reopen": "Store will take orders again", "Set pickers (FTE)": "Choose how many pickers work each shift", "Review": "Open the store and see the card behind this alert", "Manage": "Open the store and see the card behind this alert", "Add picker": "Open the store to add a picker" };
+  function alertBtn(a, id) { return `<button class="act" data-act="alert" title="${alertHint[a.a] || ""}" data-a="${a.a}" data-id="${id}" data-ty="${a.type}" data-tt="${a.t.replace(/"/g, "&quot;")}">${a.a}</button>`; }
+  const alertsOnly = n => n === 0 ? "No alerts" : `${n} alert${n === 1 ? "" : "s"}`;
+  const alertCount = l => { const n = l.length; if (!n) return "No alerts"; const m = new Set(l.map(a => a.s.split(" · ")[0])).size; return `${n} alert${n === 1 ? "" : "s"} · ${m} store${m === 1 ? "" : "s"}`; };
   function attention(list, open, count, ctxId) {
-    const body = !open ? "" : count === 0 ? `<p class="empty">No notifications right now</p>` : `<div class="att-list">${list.slice(0, 3).map(a0 => { const a = a0.a === "Manage" ? Object.assign({}, a0, { a: "Review" }) : a0; return `<div class="alert-row"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b title="${a.t}">${a.t}</b>${(ctxId !== undefined ? a.s : a.s.split(" · ")[0]) ? `<span title="${ctxId !== undefined ? a.s : a.s.split(" · ")[0]}">${ctxId !== undefined ? a.s : a.s.split(" · ")[0]}</span>` : ""}</div>${alertBtn(a, ctxId !== undefined ? ctxId : idByName(a.s.split(" · ")[0]))}</div>`; }).join("")}</div>`;
-    return `<section class="card" aria-labelledby="att-h"><div class="att-head"><button class="toggle" data-act="att-toggle" aria-expanded="${open}">${open ? I.down : I.right}<h5 id="att-h">Needs attention</h5><span class="count">${count}</span></button>${count >= 3 ? (ctxId !== undefined ? `<button class="link" data-act="store-alerts" data-id="${ctxId}">View all</button>` : '<button class="link" data-act="alerts">View all</button>') : ""}</div>${body}</section>`;
+    const badge = count > 0 ? alertCount(list) : alertsOnly(0);
+    const body = !open ? "" : count === 0 ? `<p class="empty ok">${I.check}<span>${ctxId === undefined ? "All stores are within limits." : "This store is within limits."}</span></p>` : `<div class="att-list">${list.slice(0, 3).map(a0 => { const a = a0.a === "Manage" ? Object.assign({}, a0, { a: "Review" }) : a0; return `<div class="alert-row"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b title="${a.t}">${a.t}</b>${ctxId !== undefined ? (a.s ? `<span title="${a.s}">${a.s}</span>` : "") : alertStore(a.s.split(" · ")[0], "")}</div>${alertBtn(a, ctxId !== undefined ? ctxId : idByName(a.s.split(" · ")[0]))}</div>`; }).join("")}</div>`;
+    return `<section class="card" aria-label="Needs attention"><div class="att-head">${count === 0 ? `<div class="toggle static"><h5 id="att-h">${badge}</h5></div>` : `<button class="toggle" data-act="att-toggle" aria-expanded="${open}">${open ? I.down : I.right}<h5 id="att-h">${ctxId === undefined ? badge : alertsOnly(count)}</h5></button>`}${count >= 3 ? (ctxId !== undefined ? `<button class="link" data-act="store-alerts" data-id="${ctxId}">View all</button>` : '<button class="link" data-act="alerts">View all</button>') : ""}</div>${body}</section>`;
   }
 
   // ---------- All stores ----------
@@ -443,7 +449,7 @@
       <td>${s.forecast}<span class="sub ${s.vs > 0 ? "warn" : ""}">${s.vs === null ? "No capacity" : `${signed(s.vs)}% capacity`}</span></td>
       <td class="${s.prep && s.prep >= th ? "pos" : ""}">${s.prep ? s.prep.toFixed(1) : "—"}</td><td>${s.cap ? ordersOf(s).join(" / ") : "—"}</td></tr>`;
     }).join("");
-    const cols = withMk ? [235, 170, 70, 200, 150, 130, 165] : [270, 90, 220, 170, 150, 160];
+    const cols = withMk ? [199, 151, 97, 171, 131, 113, 153] : [215, 97, 171, 131, 113, 153];
     const colg = `<colgroup>${cols.map(w => `<col style="width:${(w * 100 / cols.reduce((a, b) => a + b, 0)).toFixed(2)}%">`).join("")}</colgroup>`;
     const nc = cols.length;
     const empty = shown.length === 0 ? `<tr><td colspan="${nc}" class="empty" style="text-align:center;padding:32px">No stores match the filters</td></tr>` : "";
@@ -456,7 +462,7 @@
       + (v === "o2" ? `<span class="hd-note">Stores open on</span><span class="chip-o">Glovo 240</span><span class="chip-o">Wolt 228</span><span class="chip-o">Bolt 219</span>` : "");
     const banner = v === "o5" ? `<div class="slim"><span>${oa} of ${ALL.length} stores open on all marketplaces · ${ALL.length - oa} closed on at least one</span><button class="link strong" data-act="show-closed" aria-pressed="${S.mkOnly}">${S.mkOnly ? "Show all" : "Show them"}</button></div>` : "";
     const attList = ["r6/main", "r20/thresholds", "r55/account-settings"].includes(P.r) ? list.map(x => x.t === "Closed · pickers set to 0" ? Object.assign({}, x, { t: "Pickers set to 0" }) : x) : list;
-    const inner = (key === "zero" ? "" : attention(attList, open, list.length)) + `
+    const inner = (key === "zero" ? attention([], open, 0) : attention(attList, open, list.length)) + `
       <section class="card" aria-labelledby="st-h">
         <div class="st-title">${heading}</div>
         <div class="tools"><div class="search-row"><input class="input grow" data-k="q" placeholder="Search store name or ID" value="${S.qd !== undefined ? S.qd : S.q}" aria-label="Search store name or ID"><button type="button" class="icon-btn" data-act="search" aria-label="Search">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', 18)}</button></div>
@@ -489,17 +495,17 @@
     const id = m.id, dpCell = (id, s, i) => { const off = !s.cap && !s.locked, key = id + ":" + i, raw = S.dp[key], v = off ? 0 : (raw === undefined || String(raw).trim() === "" ? s.cap : raw), over = !off && +v > s.max, hid = `dp-h-${id}-${i}`;
       return `<input class="input num sm${over ? " err" : ""}" type="number" min="0" step="1" value="${v}" ${off ? "disabled" : ""} data-k="dp:${id}:${i}" data-max="${s.max}" aria-label="Delivery capacity, ${s.r}" aria-describedby="${hid}"${over ? ' aria-invalid="true"' : ""}>${off ? "" : `<span class="dp-h${over ? " err" : ""}" id="${hid}"${over ? ' role="alert"' : ""}>${over ? `Max ${s.max}. Add pickers to raise.` : `max ${s.max}`}</span>`}`; }, slotRow = (s, i) => {
       const used = s.cap - s.av, p = pct(used, s.cap);
-      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td>${noMkView ? "" : `<td>${mkCell(s, m.collect)}</td>`}<td>${dpCell(id, s, i)}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.cap ? `<span class="ofc">${s.fc}<span class="sub">${pctS(s.fc, s.cap)} capacity</span></span>` : "—"}</td><td>${s.com}</td><td>${s.res}</td><td>${s.av}</td><td></td></tr>`;
+      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td>${noMkView ? "" : `<td>${mkCell(s, m.collect)}</td>`}<td>${dpCell(id, s, i)}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.cap ? `<span class="ofc">${s.fc}<span class="sub">${pctS(s.fc, s.cap)} capacity</span></span>` : "—"}</td><td>${s.com}</td><td>${s.av}</td><td></td></tr>`;
     };
     let rows = "";
     SHIFTS.forEach((g, si) => {
       const open = S.so[g.n] !== false, fv = shiftToday(id, si);
-      rows += `<tr class="band"><td colspan="${noMkView ? 7 : 8}"><button class="shift-t" data-act="sgrp" data-s="${g.n}" aria-expanded="${open}" aria-label="${g.n}, ${g.r}">${open ? I.down : I.right}<span><span class="sn">${g.n}</span><span class="sub">${g.r}</span></span></button></td><td class="fcell"><span class="fv">${f1(fv)}</span><button class="upd" data-act="update-shift" data-s="${si}" aria-label="Set pickers for ${g.n}">Set pickers</button></td></tr>`;
+      rows += `<tr class="band"><td colspan="${noMkView ? 6 : 7}"><button class="shift-t" data-act="sgrp" data-s="${g.n}" aria-expanded="${open}" aria-label="${g.n}, ${g.r}">${open ? I.down : I.right}<span><span class="sn">${g.n}</span><span class="sub">${g.r}</span></span></button></td><td class="fcell"><span class="fv">${f1(fv)}</span><button class="upd" data-act="update-shift" data-s="${si}" aria-label="Set pickers for ${g.n}">Set pickers</button></td></tr>`;
       if (open) rows += m.slots.map((s, i) => [s, i]).slice(g.from, g.to).map(([s, i]) => slotRow(s, i)).join("");
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
     return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${noMkView && !m.collect ? `<div class="nomk-alert" role="status">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}<span>This store does not work with marketplaces.</span></div>` : ""}${mkRow}
-      <div class="tscroll"><table class="t-slots">${noMkView ? '<colgroup><col style="width:16.5%"><col style="width:18%"><col style="width:18%"><col style="width:11%"><col style="width:9%"><col style="width:8.5%"><col style="width:9%"><col style="width:9%"></colgroup>' : '<colgroup><col style="width:12.5%"><col style="width:12%"><col style="width:15%"><col style="width:14%"><col style="width:11%"><col style="width:9%"><col style="width:8.5%"><col style="width:9%"><col style="width:9%"></colgroup>'}<thead><tr><th>Time slot</th>${noMkView ? "" : "<th>Marketplaces</th>"}<th>Delivery capacity</th><th>Capacity use</th><th>Orders<br>forecast</th><th>Committed<br>orders</th><th><span class="th-in">Reserved<br>orders</span></th><th>Available<br>orders</th><th class="r">Pickers (FTE)</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tscroll"><table class="t-slots">${noMkView ? '<colgroup><col style="width:13%"><col style="width:17.6%"><col style="width:19.2%"><col style="width:14.5%"><col style="width:12.2%"><col style="width:11.4%"><col style="width:12.1%"></colgroup>' : '<colgroup><col style="width:10.9%"><col style="width:14.7%"><col style="width:15.5%"><col style="width:17.1%"><col style="width:12.4%"><col style="width:10.1%"><col style="width:9.3%"><col style="width:10%"></colgroup>'}<thead><tr><th>Time slot</th>${noMkView ? "" : "<th>Marketplaces</th>"}<th>Delivery capacity</th><th>Capacity use</th><th>Orders<br>forecast</th><th>Committed<br>orders</th><th>Available<br>orders</th><th class="r">Pickers (FTE)</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
@@ -569,15 +575,15 @@
   // Notifications drawer ("Needs attention") with a Settings button (opens Notification settings)
   function alertsDrawer() {
     const act = activeAlerts(), list = act.filter(a => S.alertFilter === "all" || a.type === S.alertFilter);
-    return drawerShell(`Needs attention (${act.length})`, `<div class="body"><div class="pills" role="group" aria-label="Notification type">${D.alertTypes.map(([k, l]) => `<button class="pill ${S.alertFilter === k ? "on" : ""}" aria-pressed="${S.alertFilter === k}" data-act="afilter" data-k="${k}">${S.alertFilter === k ? svg('<path d="m5 12 5 5 9-10"/>', 14, 2.5) : ""}${l}</button>`).join("")}</div>
-      ${list.map(a => `<div class="alert-row ${a.restricted ? "rs" : ""}"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b>${a.t === "Closed · pickers set to 0" ? "Pickers set to 0" : a.t}</b><span>${a.s}</span></div>${a.restricted ? '<span class="restricted">RESTRICTED</span>' : ""}${alertBtn(a, idByName(a.s.split(" · ")[0]))}</div>`).join("") || '<p class="empty">No notifications of this type</p>'}</div>`,
+    return drawerShell(alertCount(act), `<div class="body"><div class="pills" role="group" aria-label="Notification type">${D.alertTypes.map(([k, l]) => `<button class="pill ${S.alertFilter === k ? "on" : ""}" aria-pressed="${S.alertFilter === k}" data-act="afilter" data-k="${k}">${S.alertFilter === k ? svg('<path d="m5 12 5 5 9-10"/>', 14, 2.5) : ""}${l}</button>`).join("")}</div>
+      ${list.map(a => `<div class="alert-row ${a.restricted ? "rs" : ""}"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b>${a.t === "Closed · pickers set to 0" ? "Pickers set to 0" : a.t}</b>${alertStore(a.s.split(" · ")[0], a.s.split(" · ").slice(1).join(" · "))}</div>${a.restricted ? '<span class="restricted">RESTRICTED</span>' : ""}${alertBtn(a, idByName(a.s.split(" · ")[0]))}</div>`).join("") || '<p class="empty">No notifications of this type</p>'}</div>`,
       "", "Needs attention", `<button class="settings-btn ns-btn" data-act="notif-settings">${I.gear}<span>Settings</span></button>`);
   }
 
   // Store page: "View all" opens this store's notifications only (no other stores)
   function storeAlertsDrawer(P) {
     const m = buildModel(P.id), al = storeAlerts(m);
-    return drawerShell(`Needs attention (${al.count})`, `<div class="body">${al.list.map(a0 => { const a = a0.a === "Manage" ? Object.assign({}, a0, { a: "Review" }) : a0; return `<div class="alert-row"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b>${a.t === "Closed · pickers set to 0" ? "Pickers set to 0" : a.t}</b>${a.s ? `<span>${a.s}</span>` : ""}</div>${alertBtn(a, P.id)}</div>`; }).join("") || '<p class="empty">No notifications right now</p>'}</div>`,
+    return drawerShell(alertsOnly(al.count), `<div class="body">${al.list.map(a0 => { const a = a0.a === "Manage" ? Object.assign({}, a0, { a: "Review" }) : a0; return `<div class="alert-row"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b>${a.t === "Closed · pickers set to 0" ? "Pickers set to 0" : a.t}</b>${a.s ? `<span>${a.s}</span>` : ""}</div>${alertBtn(a, P.id)}</div>`; }).join("") || '<p class="empty">No notifications right now</p>'}</div>`,
       "", "Needs attention · " + m.st.name);
   }
 
@@ -660,7 +666,7 @@
     const group = (color, label, o) => `<h6 class="ts-grp"><i style="background:${color}"></i>${label} (${total(o)})</h6>${Object.entries(o).map(([n, v], i) => `<div class="ts-row${i % 2 ? " z" : ""}"><span>${n}</span><b>${v}</b></div>`).join("") || '<div class="ts-row"><span>No orders</span><b>0</b></div>'}`;
     let body;
     if (S.tab === "Capacity") body = `<div class="ts-sum"><div class="ts-head"><b>${s.cap ? util + "%" : "—"}</b><span>Capacity use</span></div>
-        <div class="ts-leg">${[["sq tot", "Total capacity (Orders)", s.cap], ["sq com", "Committed", s.com], ["sq res", "Reserved" + "\u0001", s.res], ["sq av", "Available", s.av], ["sq fc", "Forecast", s.fc]].map(([c, l, v], i) => `<div${i % 2 ? ' class="z"' : ""}><span>${l.replace("\u0001", "")}</span><b>${v}</b></div>`).join("")}</div></div>
+        <div class="ts-leg">${[["sq tot", "Total capacity (Orders)", s.cap], ["sq com", "Committed", s.com], ["sq av", "Available", s.av], ["sq fc", "Forecast", s.fc]].map(([c, l, v], i) => `<div${i % 2 ? ' class="z"' : ""}><span>${l.replace("\u0001", "")}</span><b>${v}</b></div>`).join("")}</div></div>
       <div class="ts-card"><h6>Orders committed by type</h6>${s.com ? `<div class="ts-split" role="img" aria-label="Internal ${collect ? 100 : ip} percent"><span style="width:${collect ? 100 : ip}%;background:var(--internal)">${collect ? 100 : ip}%</span>${mp ? `<span style="width:${mp}%;background:#c65200">${mp}%</span>` : ""}</div>` : '<p class="sub" style="margin:8px 0">No committed orders in this time slot</p>'}
         ${s.com ? group("var(--internal)", collect ? "Collect" : "Internal", ownO) + (collect || noMk ? "" : group("#c65200", "Marketplace", mkO)) : ""}${!collect && !noMk && s.cap > 0 && slotClosed(s) ? `<div class="ts-alert" role="status"><svg class="al-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg><div><b>Marketplaces closed at ${mkLimit()}% full</b><p><button type="button" class="link sm" data-act="account-settings">Update threshold</button></p></div></div>` : ""}</div>
       ${s.cap && s.fc ? fcService(s) : ""}`;
@@ -744,23 +750,28 @@
 
   // ---------- events ----------
   const push = () => { S.stack.push(route()); };
-  function alertAction(a, id) {
+  const focusOn = () => S.focus && curP && curP.page !== "all" && curP.id === S.focus.id ? S.focus : null;
+  const focusCard = ty => ({ prod: "Prep time", prepup: "Prep time", fc: "Forecast over capacity", fcslot: "Forecast over capacity", fill: "Capacity use", idle: "Capacity use" })[ty];
+  const kpiHl = name => { const f = focusOn(); return f && name.startsWith(focusCard(f.ty) || "\u0000") ? " hl" : ""; };
+  const focusNote = () => { const f = focusOn(); return f ? `<p class="kpi-from">Opened from alert: ${f.tt} · the card it refers to is outlined</p>` : ""; };
+  function alertAction(a, id, ty, tt) {
     if (a === "Reopen") {
       if (id >= 0 && ALL[id] && !ALL[id].cap) { const st = ALL[id], prev = Object.assign({}, st), prevAlerts = D.alerts.slice(); Object.assign(st, { status: "OPEN", fte: 2, used: 0, cap: 400, vs: Math.round((st.forecast / 400 - 1) * 100), prep: 1.2, share: 0 }); D.alerts = D.alerts.filter(x => x.s.split(" · ")[0] !== st.name || !/^Closed/.test(x.t)); render();
-        toastUndo(st.name + " reopened", "Undo", () => { Object.keys(st).forEach(k => delete st[k]); Object.assign(st, prev); D.alerts = prevAlerts; render(); }); }
+        toastUndo(st.name + " reopened · it takes orders again", "Undo", () => { Object.keys(st).forEach(k => delete st[k]); Object.assign(st, prev); D.alerts = prevAlerts; render(); }); }
       else toast("Store reopened");
       return;
     }
     if (a === "Manage") { push(); go("r21/restriction"); return; }
     if (id < 0 || isNaN(id)) { toast("Store not found"); return; }
     if (a === "Set pickers (FTE)") { push(); go(fteRoute(id, 0)); return; }
+    S.focus = { id, ty, tt };
     go(storeRoute(id, "expanded"));
   }
   document.addEventListener("click", ev => {
     const t = ev.target.closest("[data-act]"), col = ev.target.closest(".col");
     if (col && !t) { showTip(col); return; }
     if (!t) { if (!ev.target.closest(".proto") && S.protoOpen) { S.protoOpen = false; render(); } return; }
-    const a = t.dataset.act; if (!t.closest(".drawer") && a !== "close") triggerEl = t; if (!t.closest(".drawer") && a !== "close") trigKey = { act: a, text: t.textContent.trim(), id: t.dataset.id || "", n: t.dataset.n || "", s: t.dataset.s || "" };
+    const a = t.dataset.act; if (a !== "alert" && a !== "close") S.focus = null; if (!t.closest(".drawer") && a !== "close") triggerEl = t; if (!t.closest(".drawer") && a !== "close") trigKey = { act: a, text: t.textContent.trim(), id: t.dataset.id || "", n: t.dataset.n || "", s: t.dataset.s || "" };
     const r = route(), P = curP;
     switch (a) {
       case "nav": go(t.dataset.to); break;
@@ -787,7 +798,7 @@
       case "all-stores": go("r19/default"); break;
       case "search": { const n = $app.querySelector('[data-k="q"]'); S.q = n ? n.value : S.q; S.qd = undefined; S.page = 1; render(); break; }
       case "store": { const sid = +t.dataset.id; S.nomkStore = noMkView && NOMK.includes(sid) ? sid : null; go(S.nomkStore === 2 ? "r2/no-marketplaces" : storeRoute(sid, "collapsed")); break; }
-      case "alert": alertAction(t.dataset.a, +t.dataset.id); break;
+      case "alert": alertAction(t.dataset.a, +t.dataset.id, t.dataset.ty, t.dataset.tt); break;
       case "ofilter": S.ordFilter = t.dataset.k; render(); break;
       case "svc": S.service = t.dataset.v; render(); break;
       case "show-closed": S.mkOnly = !S.mkOnly; S.page = 1; render(); break;

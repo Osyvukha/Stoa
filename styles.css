@@ -1024,3 +1024,24 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 .kpi .v .flat svg { width: 12px; height: 12px; }
 
 .kpi-note { margin: 6px 0 0; font-size: 12px; line-height: 16px; color: var(--dimmed, #6b7280); text-align: right; }
+
+.empty.ok { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 0 0; color: var(--green-fg, #1b6e3a); font-size: 14px; line-height: 20px; }
+.toggle.static { display: flex; align-items: center; gap: 8px; cursor: default; padding-left: 0; }
+.kpi.hl { outline: 2px solid var(--primary, #0b5d52); outline-offset: 2px; animation: kpihl 4s ease-out forwards; }
+@keyframes kpihl { 0%, 70% { outline-color: var(--primary, #0b5d52); } 100% { outline-color: transparent; } }
+.kpi-from { margin: 6px 0 0; font-size: 12px; line-height: 16px; color: var(--text); text-align: right; }
+@media (prefers-reduced-motion: reduce) { .kpi.hl { animation: none; } }
+.alert-row .txt .st-link { background: none; border: 0; padding: 0; margin: 0; font: inherit; font-size: 12px; color: var(--brand); text-decoration: none; cursor: pointer; text-align: left; }
+.alert-row .txt .st-link:hover { text-decoration: underline; }
+
+/* toasts = library Notification: white card, large shadow, 28px green icon circle, action as a teal link */
+.toast { background: #fff; color: var(--text); border: 1px solid var(--line, #dee2e6); border-radius: 8px; padding: 12px 16px 12px 12px; display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 20px; min-width: 280px; max-width: 440px; box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 28px 23px -7px rgba(0,0,0,.05), 0 12px 12px -7px rgba(0,0,0,.04); }
+.toast .t-ic { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--green-fg); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.toast .t-ic svg { width: 16px; height: 16px; }
+.toast .t-msg { flex: 1; min-width: 0; }
+.toast-act { color: var(--brand) !important; font-weight: 500 !important; }
+
+/* stores list: last column (Orders / target) is right-aligned, closer to the table edge */
+table.st2 th:last-child, table.st2 td:last-child { text-align: right; padding-right: 18px; }
+table.st2 th:last-child .th-sort { justify-content: flex-end; }
+table.st2 th:last-child .th-sort { white-space: nowrap; text-align: right; }
