@@ -1016,3 +1016,6 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 .fte-row .err-msg, .fte-row .ov-msg { color: #da150b; font-weight: 400; }
 .fte-row .ov-msg { grid-column: 1 / -1; }
 .fte-row.over .calc { color: var(--text); font-weight: 400; }
+
+.drawer footer.actions:has(.save-why) { flex-wrap: wrap; }
+.actions .save-why { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 18px; color: #da150b; }

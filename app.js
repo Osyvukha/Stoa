@@ -226,7 +226,7 @@
       part.forEach((s, j) => {
         const last = j === part.length - 1, cap = last ? left : Math.min(left, Math.round(s.cap * target / cur / 10) * 10);
         left -= cap; const k = cap / s.cap;
-        s.com = Math.min(cap, Math.round(s.com * k)); s.res = Math.min(cap - s.com, Math.round(s.res * k)); s.av = cap - s.com - s.res; s.cap = cap;
+        const rd = k < 1 ? Math.ceil : Math.floor; /* lower capacity never lowers the use share, higher never raises it */ s.com = Math.min(cap, rd(s.com * k - 1e-9)); s.res = Math.min(cap - s.com, rd(s.res * k - 1e-9)); s.av = cap - s.com - s.res; s.cap = cap;
         s.fc = Math.round(s.fc * k); s.internal = undefined; s.market = undefined;
       });
     });
@@ -302,7 +302,7 @@
     Object.assign(st, { cap, used, forecast, vs: Math.round((forecast / cap - 1) * 100) });
   });
   const LISTU = 82, LISTV = 12; // account-level KPIs as in Figma (Capacity use 82%, Forecast vs capacity +12%)
-  const validFte = v => { v = String(v).trim().replace(",", "."); if (v === "" || isNaN(+v) || +v < 0) return false; return Math.abs(+v * 2 - Math.round(+v * 2)) < 1e-9; };
+  const validFte = v => { v = String(v).trim().replace(",", "."); if (v === "" || isNaN(+v) || +v < 0 || +v > 30) return false; return Math.abs(+v * 2 - Math.round(+v * 2)) < 1e-9; };
 
   // route enter: seed demo states
   let lastRoute = null, curP = null;
@@ -360,7 +360,7 @@
   }
   $modal.addEventListener("click", ev => { const b = ev.target.closest("[data-m]"); if (b) closeModal(b.dataset.m === "apply"); else if (ev.target.classList.contains("modal-scrim")) closeModal(false); });
   const ph = `<div class="ph-note" role="note">Placeholder content. This page is not designed in Figma yet.</div>`;
-  const settingsBtn = () => `<button class="settings-btn" data-act="settings">${I.gear}<span>Settings</span></button>`;
+  const settingsBtn = label => `<button class="settings-btn" data-act="settings">${I.gear}<span>${label}</span></button>`;
 
   // ---------- shell ----------
   const delta = k => k[2] ? (k[3] === 2 ? `<span class="neutral">${k[2]}</span>` : `<span class="${/^[−-]/.test(k[2]) ? "down" : "up"}" title="Change against the same time yesterday">${/^[−-]/.test(k[2]) ? I.tDown : I.tUp} ${k[2]}<span class="sr"> against the same time yesterday</span></span>`) : "";
@@ -455,7 +455,7 @@
         <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr><th>Store</th>${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("FTE", "fte")}${sortTh("Capacity use", "use")}${sortTh("Orders forecast", "fc")}${sortTh("Prep, min/item", "prep")}${sortTh("Orders / target", "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
         <div class="pager"><span>${shown.length ? `${from + 1}–${from + shown.length} of ${totalN}` : `0 of ${totalN}`}</span><div class="pager-r"><div class="pages"><button class="pg" data-act="page" data-n="${Math.max(1, S.page - 1)}" aria-label="Previous page" ${S.page === 1 ? "disabled" : ""}>${svg('<path d="m15 6-6 6 6 6"/>', 14)}</button>${pg}<button class="pg" data-act="page" data-n="${Math.min(pages, S.page + 1)}" aria-label="Next page" ${S.page === pages ? "disabled" : ""}>${svg('<path d="m9 6 6 6-6 6"/>', 14)}</button></div><span class="per">Per page <select class="select sm" data-k="per" aria-label="Per page"><option ${S.per === 10 ? "selected" : ""}>10</option><option ${S.per === 25 ? "selected" : ""}>25</option></select></span></div></div>
       </section>`;
-    return shell(inner, "Capacity overview", `${settingsBtn()}<label for="period">Period</label>${periodSelect()}`, kp);
+    return shell(inner, "Capacity overview", `${settingsBtn("Account settings")}<label for="period">Period</label>${periodSelect()}`, kp);
   }
 
   // ---------- Store detail ----------
@@ -487,14 +487,14 @@
       if (open) rows += m.slots.map((s, i) => [s, i]).slice(g.from, g.to).map(([s, i]) => slotRow(s, i)).join("");
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
-    return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${noMkView ? `<div class="nomk-alert" role="status">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}<span>This store does not work with marketplaces.</span></div>` : ""}${mkRow}
+    return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${noMkView && !m.collect ? `<div class="nomk-alert" role="status">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}<span>This store does not work with marketplaces.</span></div>` : ""}${mkRow}
       <div class="tscroll"><table class="t-slots">${noMkView ? '<colgroup><col style="width:16.5%"><col style="width:18%"><col style="width:18%"><col style="width:11%"><col style="width:9%"><col style="width:8.5%"><col style="width:9%"><col style="width:9%"></colgroup>' : '<colgroup><col style="width:12.5%"><col style="width:12%"><col style="width:15%"><col style="width:14%"><col style="width:11%"><col style="width:9%"><col style="width:8.5%"><col style="width:9%"><col style="width:9%"></colgroup>'}<thead><tr><th>Time slot</th>${noMkView ? "" : "<th>Marketplaces</th>"}<th>Delivery capacity</th><th>Capacity use</th><th>Orders<br>forecast</th><th>Committed<br>orders</th><th><span class="th-in">Reserved<br>orders</span></th><th>Available<br>orders</th><th class="r">FTE</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
     noMkView = !!P.noMk || NOMK.includes(P.id); // a store without marketplaces looks the same however it is opened
     const m = buildModel(P.id), expanded = (P.chart || S.chart) === "expanded", al = storeAlerts(m), v = P.variant;
-    const controls = `${settingsBtn()}<label for="store">Store</label>${storeCombo(m.id)}<label for="period">Period</label>${periodSelect()}`;
+    const controls = `${settingsBtn("Store settings")}<label for="store">Store</label>${storeCombo(m.id)}<label for="period">Period</label>${periodSelect()}`;
     crumbHtml = `<nav class="crumbs" aria-label="Breadcrumb"><button type="button" class="link" data-act="all-stores">&lt; All stores</button></nav>`;
     const out = shell(attention(al.list, S.attOpenStore, al.count, m.id) + chartBlock(m, expanded, !!v) + (v === "b" ? mkStatusCard(m) : "") + storeTable(m, v), "Store capacity", controls, m.kpis, "capacity", "sp");
     crumbHtml = ""; return out;
@@ -587,13 +587,13 @@
     const live = pChanged ? impactText(thImpact(+S.app.prot, +st.prot)) : "";
     const cap = acc ? `<h6 class="sec first">Capacity</h6><div class="cap-row pt"><div id="pt-l"><span class="lbl">Marketplace closing threshold, %</span><span class="sub">Marketplaces close when more than this share of capacity is used.</span></div><span class="ctl"><input ${numAttr("prot", limShow(st.prot), pBad, "Marketplace closing threshold, %")} aria-describedby="pt-l pt-meta">${pBad ? '<span class="err-msg">Enter 0–100</span>' : ""}</span></div><div class="pt-meta" id="pt-meta"><span class="pt-live" role="status" aria-live="polite">${live}</span></div>` : "";
     const store = P.drawer === "snotif", title = acc ? "Account settings · All your stores" : store ? "Notification settings · " + ALL[P.id].name : "Notification settings · All your stores";
-    return drawerShell(title, `<div class="body set-body">${cap}${notifSection(st, store ? "Override the account notification settings for this store only." : "", !acc)}</div>`,
+    return drawerShell(title, `<div class="body set-body">${acc ? '<p class="desc" style="margin-bottom:16px">Applies to all your stores. A store can override orders per picker (FTE), the prep time norm and its notifications in its own Store settings.</p>' : ""}${cap}${notifSection(st, store ? "Override the account notification settings for this store only." : "", !acc)}</div>`,
       `<footer class="actions"><button class="btn" data-act="close">Cancel</button><button class="btn filled" data-act="save-settings" ${dirty && !bad ? "" : "disabled"}>Save changes</button></footer>`);
   }
   function storeSettingsDrawer(P) {
     const ss = S.ss, dirty = JSON.stringify(ss) !== S.ssBase, b1 = !(+ss.perFte > 0) || !/^\d+$/.test(ss.perFte.trim()), b2 = badNum(ss.norm) || +ss.norm.replace(",", ".") > 10;
     return drawerShell("Store settings", `<div class="body set-body"><div class="st-head" style="margin-top:0"><div><h3>${ALL[P.id].name}</h3><span class="sub">${ALL[P.id].sub}</span></div></div>
-      <h6 class="sec first">FTE</h6><div class="cap-row"><div><label class="lbl" for="ss-f">Orders per FTE</label><span class="sub">Account default: ${D.account.perFte}. Used to estimate capacity when you update a shift.</span></div><span class="ctl"><input id="ss-f" ${numAttr("ss:perFte", ss.perFte, b1, "Orders per FTE")}>${b1 ? '<span class="err-msg">Whole number</span>' : ""}</span></div>
+      <h6 class="sec first">FTE</h6><div class="cap-row"><div><label class="lbl" for="ss-f">Orders per picker (FTE)</label><span class="sub">Account default: ${D.account.perFte}. Used to estimate capacity when you update a shift.</span></div><span class="ctl"><input id="ss-f" ${numAttr("ss:perFte", ss.perFte, b1, "Orders per picker (FTE)")}>${b1 ? `<span class="err-msg">${/^\d+$/.test(ss.perFte.trim()) || ss.perFte.trim() === "" || !(+ss.perFte > 0) ? "Enter a number above 0" : "Enter a whole number above 0"}</span>` : ""}</span></div>
       <h6 class="sec">Norms</h6><div class="cap-row"><div><label class="lbl" for="ss-n">Prep time norm, min/item</label><span class="sub">Account default: ${D.account.norm}</span></div><span class="ctl"><input id="ss-n" ${numAttr("ss:norm", ss.norm, b2, "Prep time norm, min/item")} data-step=".1">${b2 ? '<span class="err-msg">Enter up to 10</span>' : ""}</span></div></div>`,
       `<footer class="actions"><button class="btn" data-act="close">Cancel</button><button class="btn filled" data-act="save-store-settings" ${dirty && !b1 && !b2 ? "" : "disabled"}>Save changes</button></footer>`);
   }
@@ -620,11 +620,11 @@
     const over = [];
     const rows = D.week.map((d, i) => { const v = ok[i] ? numOf(S.fte[i]) : null, cap = v === null ? null : Math.round(v * K), fc = week[i].fc, ob = cap !== null && fc > cap;
       if (ob) over.push({ d, n: fc - cap });
-      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i], "FTE on " + d)} data-step=".5"${ob ? ' aria-describedby="warn-fte-'+i+'"' : ""}>${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">Steps of 0.5</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span>${ob ? `<span class="ov-msg" id="warn-fte-${i}">Overbooked by ${fc - cap} orders (forecast ${fc} vs capacity ${cap}).</span>` : ""}</div>`; }).join("");
+      return `<div class="fte-row ${ob ? "over" : ""} "><span class="day">${d}</span><span><input ${numAttr("fte:" + i, S.fte[i], !ok[i], "FTE on " + d)} data-step=".5"${ob ? ' aria-describedby="warn-fte-'+i+'"' : ""}>${ok[i] ? "" : `<span class="err-msg" id="err-fte-${i}">${String(S.fte[i]).trim() === "" ? "Enter FTE, 0–30 in steps of 0.5" : "Enter 0–30 in steps of 0.5"}</span>`}</span><span class="calc">${cap === null ? "—" : `${v.toFixed(1)} × ${K} = ${cap}`}</span>${ob ? `<span class="ov-msg" id="warn-fte-${i}">Overbooked by ${fc - cap} orders (forecast ${fc} vs capacity ${cap}).</span>` : ""}</div>`; }).join("");
     return drawerShell("Set pickers (FTE)", `${saved ? savedAlert("Changes saved", "FTE updated. Capacity recalculated.") : ""}<div class="body"><h3 class="sft">${sh.n} · ${sh.ch}</h3>
       <p class="desc">Enter FTE for this shift for the next 7 days, starting today. Slot capacity in the store view is planned per slot and can differ.</p>
       <div class="fte-row fte-h"><span>Day</span><span>FTE</span><span>Est. capacity</span></div>${rows}</div>`,
-      `<footer class="actions"><button class="btn" data-act="close">${saved ? "Close" : "Cancel"}</button><button class="btn filled" data-act="save-fte" ${dirty && !invalid ? "" : "disabled"}>Save changes</button></footer>`);
+      `<footer class="actions">${invalid ? '<span class="save-why" role="status">Fix the days marked in red to save.</span>' : ""}<button class="btn" data-act="close">${saved ? "Close" : "Cancel"}</button><button class="btn filled" data-act="save-fte" ${dirty && !invalid ? "" : "disabled"}>Save changes</button></footer>`);
   }
 
   // Time slot details drawer: five order counts (no percentages), committed-by-type breakdown. No FTE card, no picking block.
@@ -809,8 +809,8 @@
         const was = S.service; S.service = "Delivery"; const wd = S.day; S.day = 0;
         const a = buildModel(P.id); S.storeSet[P.id] = Object.assign({}, prev || {}, { perFte: String(toK) }); const b = buildModel(P.id);
         if (prev) S.storeSet[P.id] = prev; else delete S.storeSet[P.id]; S.service = was; S.day = wd;
-        const full = x => x.cap > 0 && x.av === 0, chg = b.slots.filter((x, i) => full(x) !== full(a.slots[i])).length, fmt = n => n.toLocaleString("en-US");
-        openModal({ title: "Change orders per FTE?", body: `Capacity today ${fmt(a.capT)} → ${fmt(b.capT)}. ${chg ? plural(chg, "slot") + (chg === 1 ? " changes" : " change") + " status." : "No slot changes status."} Slot capacities for the next 7 days are recalculated.`, ok: "Apply", onOk: apply });
+        const full = x => x.cap > 0 && x.av === 0, cl = b.slots.filter((x, i) => full(x) && !full(a.slots[i])).length, ro = b.slots.filter((x, i) => !full(x) && full(a.slots[i])).length, chg = cl + ro, fmt = n => n.toLocaleString("en-US");
+        openModal({ title: "Change orders per picker (FTE)?", body: `Capacity today ${fmt(a.capT)} → ${fmt(b.capT)}. ${chg ? [cl ? plural(cl, "slot") + " will close" : "", ro ? plural(ro, "slot") + " will reopen" : ""].filter(Boolean).join(", ") + "." : "No slot changes status."} Slot capacities for the next 7 days are recalculated.`, ok: "Apply", onOk: apply });
         break; }
       case "save-rs": S.rsBase = JSON.stringify([S.rsOn, S.rsResume]); renderDrawer(); break;
       case "save-fte": {
