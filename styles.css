@@ -441,7 +441,7 @@ table.slots th svg { vertical-align: -3px; margin-left: 4px; }
 
 /* logo (exact Figma asset) */
 .stoa-logo { display: block; width: auto; }
-.stoa-logo.on-dark { color: #fff; } .stoa-logo.on-light { color: #004040; }
+.stoa-logo.on-dark { color: #fff; } .stoa-logo.on-light { color: #005555; }
 .stoa-mark { display: block; }
 
 /* saved alert (Figma: light green, info icon, title + message) */
