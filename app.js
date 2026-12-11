@@ -688,8 +688,8 @@
   function signin() {
     const tick = svg('<path d="m5 12 5 5 9-10"/>', 14, 2.5);
     return `<div class="signin"><aside class="si-left"><div class="si-logo">${logo(51, "on-dark")}</div>
-      <div class="si-copy"><h1>Plan every time slot with confidence.</h1><p>Capacity, couriers and demand for your store — in one place.</p><ul>${["See free slots per time slot and day", "Match couriers to forecast demand", "Fix full slots before customers notice"].map(t => `<li><span class="si-tick">${tick}</span>${t}</li>`).join("")}</ul></div></aside>
-      <main class="si-right"><form class="card si-card" data-act-submit="signin"><div class="si-brand">${logo(28, "on-light")}</div><h2>Sign in</h2><p class="si-sub">Capacity, couriers and demand for your store — in one place.</p>
+      <div class="si-copy"><h1>Run your store's day from one place.</h1><p>Capacity, orders and picking for every time slot.</p><ul>${["See free capacity and the forecast for each time slot", "Follow orders from picking to pickup", "Open or close time slots and marketplaces when the day changes"].map(t => `<li><span class="si-tick">${tick}</span>${t}</li>`).join("")}</ul></div></aside>
+      <main class="si-right"><form class="card si-card" data-act-submit="signin"><div class="si-brand">${logo(28, "on-light")}</div><h2>Sign in</h2><p class="si-sub">Capacity, orders and picking for every time slot.</p>
       <div class="field"><label for="em">Email</label><input id="em" class="input md" type="email" autocomplete="username" value="manager.store@stoa.io"></div>
       <div class="field"><label for="pw">Password</label><span class="pw"><input id="pw" class="input md" type="password" autocomplete="current-password" value="password"><span class="eye" aria-hidden="true">${svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 16)}</span></span></div>
       <div class="si-row"><label class="chk"><input type="checkbox" checked><span class="box">${tick}</span>Remember me</label><button type="button" class="link" data-act="forgot">Forgot password?</button></div>
