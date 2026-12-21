@@ -984,13 +984,14 @@
 
   // DEMO ONLY (not part of the design): country switcher, outside the app layout, hidden in print and in embedded frames.
   if (!EMBED && D.countries) {
-    const box = document.createElement("div"); box.className = "demo-cc"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Demo only: country");
-    box.innerHTML = `<span class="demo-cc-t">Demo</span>` + Object.keys(D.countries).map(k => `<button type="button" data-cc="${k}" aria-pressed="${k === D.country}" aria-label="${D.countries[k].label}" title="${D.countries[k].label}">${k.toUpperCase()}</button>`).join("");
-    box.addEventListener("click", ev => {
-      const b = ev.target.closest("[data-cc]"); if (!b || b.dataset.cc === D.country) return;
-      lsSet("stoa.country", b.dataset.cc);
-      const u = new URL(location.href); u.searchParams.set("c", b.dataset.cc); location.href = u.toString(); location.reload();
+    const box = document.createElement("div"); box.className = "sw-pill cc";
+    box.innerHTML = `<label for="cc-sel">Country</label><select id="cc-sel">` + Object.keys(D.countries).map(k => `<option value="${k}"${k === D.country ? " selected" : ""}>${D.countries[k].label}</option>`).join("") + `</select>`;
+    box.querySelector("select").addEventListener("change", ev => {
+      const c = ev.target.value; if (c === D.country) return;
+      lsSet("stoa.country", c);
+      const u = new URL(location.href); u.searchParams.set("c", c); location.href = u.toString(); location.reload();
     });
-    document.body.appendChild(box);
+    let g = document.getElementById("sw-group"); if (!g) { g = document.createElement("div"); g.id = "sw-group"; g.className = "sw-group"; document.body.appendChild(g); }
+    g.appendChild(box);
   }
 })();
