@@ -1075,3 +1075,10 @@ table.stores.st2 thead th, table.stores.st2 thead th .th-sort { white-space: now
 .cap-edit .err-msg { display: block; margin: 0 0 12px; }
 .cap-edit .ce-l + select, .cap-edit .ce-row + .ce-l, .cap-edit .err-msg + .ce-l { margin-top: 12px; }
 .cap-edit .err-msg { color: #da150b; font-size: 12px; }
+.cap-edit select.select { width: 100%; box-sizing: border-box; font-size: 14px; color: var(--text); cursor: pointer; }
+.cap-edit select.select:required:invalid { color: #6b747b; }
+.cap-edit select.select option { color: var(--text); }
+.cap-edit .select:hover, .cap-edit .input:hover { border-color: #868e96; }
+.cap-edit .select:focus-visible, .cap-edit .input:focus-visible { outline: 2px solid var(--brand); outline-offset: 0; border-color: var(--brand); }
+.cap-edit .ce-row .input.num { height: 36px; width: 120px; font-size: 14px; }
+.cap-edit select.select { margin-bottom: 20px; } .cap-edit .ce-h h2 { color: var(--text); }
