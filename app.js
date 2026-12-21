@@ -49,7 +49,7 @@
     q: "", service: "All", region: "All", page: 1, per: 10, mkOnly: false, attOpenStore: true, alertFilter: "all", ordFilter: "All",
     so: {}, sort: { k: null, d: null }, day: 0, chart: "collapsed", curId: 2, tab: "Capacity", stack: [], hl: -1, reopened: {},
     app: { prot: String(D.account.protect), th: D.thresholds.map(t => String(t[1])), thp: D.thresholds.map(t => t[3]), shw: D.thresholds.map(t => t[5]), touched: false },
-    st: null, setBase: null, storeSet: {}, dp: {},  ss: null, ssBase: null,
+    st: null, setBase: null, storeSet: {}, dp: {}, fp: {},  ss: null, ssBase: null,
     rsOn: true, rsResume: "20", rsBase: null, resumed: false,
     cf: null, storeNotif: {}, fteSaved: {}, shiftOv: {}, fte: null, fteBase: null, fteKey: null, keepSave: false
   };
@@ -106,7 +106,7 @@
   const PERIODS = ["Today, 26 Nov", "Tomorrow, Fri 27 Nov", ...D.days.slice(2), "Thu 3 Dec"];
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
   const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
-  const DEL_P = [4, 3, 5, 4, 3, 6];
+  const DEL_MAX = 100, REASONS = ["Staff shortage", "Equipment issue", "Weather", "Special event / promotion", "Store works / closure", "Other"];
   const range = r => r.replace("–", " – ");
   const codeOf = s => "S" + String(s.id + 1).padStart(3, "0");
   const sum = (a, k) => a.reduce((x, y) => x + (y[k] || 0), 0);
@@ -221,8 +221,9 @@
     return out;
   }
   // Slot capacities of each shift sum to the drawer's est. capacity (shift FTE x per-FTE); use % per slot is preserved.
-  function reconcile(id, slots, fteOf) {
+  function reconcile(id, slots, fteOf, keepBase) {
     SHIFTS.forEach((g, si) => {
+      if (keepBase && fteOf(si) === baseShiftFte(id, si)) return; // Figma slot values stay as designed until pickers change
       const part = slots.slice(g.from, g.to), cur = sum(part, "cap"), target = Math.round(fteOf(si) * perFte(id));
       if (!cur || cur === target) return;
       let left = target;
@@ -250,15 +251,17 @@
     const fixture = id === 2 && day === 0 && !collect;
     const R = D.rng(D.hash(id + "|" + day + "|" + S.service));
     const slots = fixture ? D.timisoara.slots.map(s => Object.assign({}, s, { res: s.cap - s.com - s.av })) : genSlots(st, day, collect, R);
-    if (!collect && st.cap) reconcile(id, slots, si => shiftToday(id, si));
+    if (!collect && st.cap) reconcile(id, slots, si => shiftToday(id, si), fixture);
     if (collect && id === 2 && day === 0) fitTotals(slots, { cap: 480, fc: 490, com: 349 }); // Figma "R2 · Collect · Store detail" figures
-    slots.forEach(s => { s.max = s.cap; });
-    if (!collect) slots.forEach((s, i) => {
-      const raw = String(S.dp[id + ":" + i] ?? "").trim(); if (!s.cap || raw === "" || isNaN(+raw)) return;
-      const v = Math.max(0, Math.floor(+raw));
+    const FF = fixture ? [70, 60, 45, 55, 60, 80] : null, ek = (collect ? "c" : "") + id + ":";
+    slots.forEach((s, i) => {
+      s.max = DEL_MAX; s.f = FF ? FF[i] : Math.round(s.cap * .78);
+      const raw = String(S.dp[ek + i] ?? "").trim(); if (!s.cap || raw === "" || isNaN(+raw)) return;
+      const v = Math.min(DEL_MAX, Math.max(0, Math.floor(+raw)));
       if (v === 0) Object.assign(s, { cap: 0, com: 0, res: 0, av: 0, locked: true, internal: undefined, market: undefined });
-      else if (v < s.cap) { s.cap = v; s.com = Math.min(s.com, v); s.res = Math.min(s.res, v - s.com); s.av = v - s.com - s.res; s.internal = undefined; s.market = undefined; }
+      else if (v !== s.cap) { s.cap = v; s.com = Math.min(s.com, v); s.res = Math.min(s.res, v - s.com); s.av = v - s.com - s.res; s.internal = undefined; s.market = undefined; }
     });
+    slots.forEach((s, i) => { const fo = String(S.fp[ek + i] ?? "").trim(); if (fo !== "" && !isNaN(+fo)) s.f = +fo; s.f = Math.min(s.f, s.cap); });
     slots.forEach(s => { if (!s.internal) breakdown(s, collect, R, day); });
     const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT + sum(slots, "res"), capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
@@ -374,7 +377,31 @@
     if (apply && cfg) cfg.onOk(); else if (modalOpener && document.contains(modalOpener)) { try { modalOpener.focus(); } catch (e) {} }
     modalOpener = null;
   }
-  $modal.addEventListener("click", ev => { const b = ev.target.closest("[data-m]"); if (b) closeModal(b.dataset.m === "apply"); else if (ev.target.classList.contains("modal-scrim")) closeModal(false); });
+  $modal.addEventListener("click", ev => { if (capCfg) { const b = ev.target.closest("[data-m]"); if (b) closeCapEdit(b.dataset.m === "save"); else if (ev.target.classList.contains("modal-scrim")) closeCapEdit(false); return; } const b = ev.target.closest("[data-m]"); if (b) closeModal(b.dataset.m === "apply"); else if (ev.target.classList.contains("modal-scrim")) closeModal(false); });
+  // Edit capacity modal (Delivery / Fulfilment) with reason; Fulfilment max = the slot's Delivery value, Delivery max = DEL_MAX
+  let capCfg = null;
+  function openCapEdit(m, i, kind) {
+    const s = m.slots[i], dp = kind === "dp", max = dp ? DEL_MAX : s.cap;
+    capCfg = { id: m.id, i, kind, max, key: (m.collect ? "c" : "") + m.id + ":" + i, range: range(s.r), v: String(dp ? s.cap : s.f), reason: "" };
+    modalCfg = { capEdit: true }; modalOpener = document.activeElement; renderCapEdit(); $modal.querySelector("#ce-v").focus(); $modal.querySelector("#ce-v").select();
+  }
+  function capState() { const c = capCfg, raw = c.v.trim(), n = +raw, bad = raw === "" ? "Enter a number" : isNaN(n) || !Number.isInteger(n) || n < 0 ? "Enter a whole number" : n > c.max ? `Max ${c.max}` + (c.kind === "fp" ? " (Delivery capacity)" : "") : ""; return { bad, ok: !bad && c.reason !== "" }; }
+  function renderCapEdit() {
+    const c = capCfg, { bad, ok } = capState(), title = (c.kind === "dp" ? "Delivery" : "Fulfilment") + " capacity";
+    $modal.innerHTML = `<div class="modal-scrim"></div><div class="modal cap-edit" role="dialog" aria-modal="true" aria-labelledby="m-t" tabindex="-1"><div class="ce-h"><h2 id="m-t">Edit ${title}</h2><button type="button" class="ce-x" data-m="cancel" aria-label="Close">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 20)}</button></div>
+      <p class="ce-s">Time slot ${c.range}.</p><label class="ce-l" for="ce-v">Orders</label>
+      <div class="ce-row"><input class="input num${bad ? " err" : ""}" id="ce-v" type="number" min="0" max="${c.max}" step="1" value="${c.v}" data-ce="v" aria-describedby="ce-max${bad ? " ce-e" : ""}"${bad ? ' aria-invalid="true"' : ""}><span class="dp-h" id="ce-max">max ${c.max}</span></div>${bad ? `<span class="err-msg" id="ce-e" role="alert">${bad}</span>` : ""}
+      <label class="ce-l" for="ce-r">Reason</label><select class="input" id="ce-r" data-ce="r" required><option value="" disabled ${c.reason ? "" : "selected"}>Select a reason</option>${REASONS.map(r => `<option${r === c.reason ? " selected" : ""}>${r}</option>`).join("")}</select>
+      <div class="m-actions"><button type="button" class="btn" data-m="cancel">Cancel</button><button type="button" class="btn filled" data-m="save" ${ok ? "" : "disabled"}>Save</button></div></div>`;
+  }
+  $modal.addEventListener("input", ev => { if (!capCfg || ev.target.dataset.ce !== "v") return; capCfg.v = ev.target.value; const pos = ev.target.selectionStart; renderCapEdit(); const f = $modal.querySelector("#ce-v"); f.focus(); try { f.setSelectionRange(pos, pos); } catch (e) {} });
+  $modal.addEventListener("change", ev => { if (capCfg && ev.target.dataset.ce === "r") { capCfg.reason = ev.target.value; renderCapEdit(); $modal.querySelector("#ce-r").focus(); } });
+  function closeCapEdit(save) {
+    const c = capCfg; if (save && (!c || !capState().ok)) return; capCfg = null; modalCfg = null; $modal.innerHTML = "";
+    if (save) { (c.kind === "dp" ? S.dp : S.fp)[c.key] = String(+c.v.trim()); render(); toast(`${c.kind === "dp" ? "Delivery" : "Fulfilment"} capacity saved`); }
+    else if (modalOpener && document.contains(modalOpener)) { try { modalOpener.focus(); } catch (e) {} }
+    modalOpener = null;
+  }
   const ph = `<div class="ph-note" role="note">Placeholder content. This page is not designed in Figma yet.</div>`;
   const settingsBtn = label => `<button class="settings-btn" data-act="settings">${I.gear}<span>${label}</span></button>`;
 
@@ -503,20 +530,19 @@
   const mkCell = (s, collect) => noMkView ? "" : collect ? "—" : slotClosed(s) ? '<span class="badge sm b-red">Closed</span>' : '<span class="badge sm b-green">Open</span>';
   const pctS = (a, b) => { const p = Math.round((a - b) * 100 / b); return (p > 0 ? "+" : p < 0 ? "\u2212" : "") + Math.abs(p) + "%"; };
   function storeTable(m, variant) {
-    const id = m.id, noMk = noMkView || m.collect, dpCell = (id, s, i) => { const off = !s.cap && !s.locked, key = id + ":" + i, raw = S.dp[key], v = off ? 0 : (raw === undefined || String(raw).trim() === "" ? s.cap : raw), over = !off && +v > s.max, hid = `dp-h-${id}-${i}`;
-      return `<input class="input num sm${over ? " err" : ""}" type="number" min="0" step="1" value="${v}" ${off ? "disabled" : ""} data-k="dp:${id}:${i}" data-max="${s.max}" aria-label="Delivery capacity, ${s.r}" aria-describedby="${hid}"${over ? ' aria-invalid="true"' : ""}>${off ? "" : `<span class="dp-h${over ? " err" : ""}" id="${hid}"${over ? ' role="alert"' : ""}>${over ? `Max ${s.max}. Add pickers to raise.` : `max ${s.max}`}</span>`}`; }, slotRow = (s, i) => {
+    const id = m.id, noMk = noMkView || m.collect, ncol = noMk ? 7 : 8, val = (s, i, kind) => !s.cap && !s.locked ? "0" : `<button type="button" class="timeslot val" data-act="edit-cap" data-kind="${kind}" data-i="${i}" aria-haspopup="dialog" aria-label="${kind === "dp" ? "Delivery" : "Fulfilment"} capacity ${kind === "dp" ? s.cap : s.f}, ${s.r}. Edit">${kind === "dp" ? s.cap : s.f}</button>`, slotRow = (s, i) => {
       const used = s.cap - s.av, p = pct(used, s.cap);
-      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td>${noMk ? "" : `<td>${mkCell(s, m.collect)}</td>`}<td>${dpCell(id, s, i)}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.cap ? `<span class="ofc">${s.fc}<span class="sub">${pctS(s.fc, s.cap)} capacity</span></span>` : "—"}</td><td>${s.com}</td><td>${s.av}</td></tr>`;
+      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td>${noMk ? "" : `<td>${mkCell(s, m.collect)}</td>`}<td>${val(s, i, "dp")}</td><td>${val(s, i, "fp")}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.cap ? `<span class="ofc">${s.fc}<span class="sub">${pctS(s.fc, s.cap)} capacity</span></span>` : "—"}</td><td>${s.com}</td><td>${s.av}</td></tr>`;
     };
     let rows = "";
     SHIFTS.forEach((g, si) => {
       const open = S.so[g.n] !== false, fv = shiftToday(id, si);
-      rows += `<tr class="band"><td colspan="${noMk ? 6 : 7}"><button class="shift-t" data-act="sgrp" data-s="${g.n}" aria-expanded="${open}" aria-label="${g.n}, ${g.r}">${open ? I.down : I.right}<span><span class="sn">${g.n}</span><span class="sub">${g.r}</span></span></button></td></tr>`;
+      rows += `<tr class="band"><td colspan="${ncol}"><button class="shift-t" data-act="sgrp" data-s="${g.n}" aria-expanded="${open}" aria-label="${g.n}, ${g.r}">${open ? I.down : I.right}<span><span class="sn">${g.n}</span><span class="sub">${g.r}</span></span></button></td></tr>`;
       if (open) rows += m.slots.map((s, i) => [s, i]).slice(g.from, g.to).map(([s, i]) => slotRow(s, i)).join("");
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
     return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${noMkView && !m.collect ? `<div class="nomk-alert" role="status">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}<span>This store does not work with marketplaces.</span></div>` : ""}${mkRow}
-      <div class="tscroll"><table class="t-slots">${noMk ? '<colgroup><col style="width:14.8%"><col style="width:20%"><col style="width:21.8%"><col style="width:16.5%"><col style="width:13.9%"><col style="width:13%"></colgroup>' : '<colgroup><col style="width:12.1%"><col style="width:16.3%"><col style="width:17.2%"><col style="width:19%"><col style="width:13.8%"><col style="width:11.2%"><col style="width:10.3%"></colgroup>'}<thead><tr><th>Time slot</th>${noMk ? "" : "<th>Marketplaces</th>"}<th>Delivery capacity</th><th>Capacity use</th><th>Orders<br>forecast</th><th>Committed<br>orders</th><th>Available<br>orders</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tscroll"><table class="t-slots">${noMk ? `<colgroup>${[12.5, 14, 15, 17, 14, 14, 13.5].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : `<colgroup>${[11, 12, 12.5, 14, 16, 12, 11, 11.5].map(w => `<col style="width:${w}%">`).join("")}</colgroup>`}<thead><tr><th>Time slot</th>${noMk ? "" : "<th>Marketplaces</th>"}<th class="th-tip" tabindex="0" aria-describedby="dc-tip">Delivery capacity<span class="tip" role="tooltip" id="dc-tip">Click a value to edit</span></th><th>Fulfilment capacity</th><th>Capacity use</th><th>Orders<br>forecast</th><th>Committed<br>orders</th><th>Available<br>orders</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
@@ -810,6 +836,7 @@
       case "page": S.page = +t.dataset.n; render(); break;
       case "all-stores": go("r19/default"); break;
       case "search": { const n = $app.querySelector('[data-k="q"]'); S.q = n ? n.value : S.q; S.qd = undefined; S.page = 1; render(); break; }
+      case "edit-cap": openCapEdit(buildModel(curP.id), +t.dataset.i, t.dataset.kind); break;
       case "store": { const sid = +t.dataset.id; S.nomkStore = noMkView && NOMK.includes(sid) ? sid : null; go(S.nomkStore === 2 ? "r2/no-marketplaces" : storeRoute(sid, "collapsed")); break; }
       case "alert": alertAction(t.dataset.a, +t.dataset.id, t.dataset.ty, t.dataset.tt); break;
       case "ofilter": S.ordFilter = t.dataset.k; render(); break;
@@ -962,8 +989,9 @@
     } });
   document.addEventListener("keydown", ev => {
     if (modalCfg) {
-      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); closeModal(false); return; }
-      if (ev.key === "Tab") { const f = [...$modal.querySelectorAll("button")], first = f[0], last = f[f.length - 1], a = document.activeElement;
+      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); capCfg ? closeCapEdit(false) : closeModal(false); return; }
+      if (capCfg && ev.key === "Enter" && ev.target.id === "ce-v") { ev.preventDefault(); closeCapEdit(true); return; }
+      if (ev.key === "Tab") { const f = [...$modal.querySelectorAll("button:not([disabled]),input,select")], first = f[0], last = f[f.length - 1], a = document.activeElement;
         if (!$modal.contains(a)) { first.focus(); ev.preventDefault(); } else if (ev.shiftKey && a === first) { last.focus(); ev.preventDefault(); } else if (!ev.shiftKey && a === last) { first.focus(); ev.preventDefault(); } }
       return;
     }

@@ -1054,3 +1054,24 @@ table.stores.st2 th:last-child, table.stores.st2 td:last-child { padding-right: 
 .si-be { margin: 0 0 20px; align-items: flex-start; } .si-be .al-msg { align-items: flex-start; } .si-be b { display: block; } .si-be .si-be-s { display: block; font-size: 14px; line-height: 20px; }
 .si-card .input.err { border-color: #da150b; }
 table.stores.st2 thead th, table.stores.st2 thead th .th-sort { white-space: nowrap; }
+
+/* Capacity edit: value links, header tooltip, modal */
+.card.sd table.t-slots th { white-space: nowrap; }
+.card.sd .tscroll { padding-top: 40px; margin-top: -40px; }
+.card.sd table.t-slots th.th-tip { position: relative; }
+.th-tip .tip { position: absolute; left: 50%; bottom: calc(100% - 4px); transform: translateX(-50%); background: #11181c; color: #fff; font-size: 14px; line-height: 20px; font-weight: 400; padding: 6px 10px; border-radius: 8px; white-space: nowrap; display: none; z-index: 5; pointer-events: none; }
+.th-tip .tip::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -6px; border: 6px solid transparent; border-top-color: #11181c; }
+.th-tip:hover .tip, .th-tip:focus .tip, .th-tip:focus-within .tip { display: block; }
+.modal.cap-edit { width: 380px; }
+.cap-edit .ce-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.cap-edit .ce-h h2 { margin: 0; font-size: 16px; font-weight: 500; }
+.cap-edit .ce-x { background: none; border: 0; padding: 4px; cursor: pointer; color: var(--text); border-radius: 8px; display: inline-flex; }
+.cap-edit .ce-s { margin: 0 0 16px; }
+.cap-edit .ce-l { display: block; font-weight: 600; font-size: 14px; margin: 0 0 6px; }
+.cap-edit .ce-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.cap-edit .ce-row .input { width: 120px; }
+.cap-edit .ce-row .dp-h { position: static; display: inline; white-space: nowrap; }
+.cap-edit select.input { width: 100%; margin-bottom: 20px; }
+.cap-edit .err-msg { display: block; margin: 0 0 12px; }
+.cap-edit .ce-l + select, .cap-edit .ce-row + .ce-l, .cap-edit .err-msg + .ce-l { margin-top: 12px; }
+.cap-edit .err-msg { color: #da150b; font-size: 12px; }
