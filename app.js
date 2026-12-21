@@ -37,7 +37,7 @@
   const ROUTES = [
     ["Notifications (R19–R20)", [["r19/default", "R19 · All stores · 13 notifications (default)"], ["r19/one", "R19 · All stores · 1 notification"], ["r19/zero", "R19 · All stores · 0 notifications"], ["r19/collapsed", "R19 · All stores · 13 notifications · collapsed"], ["r19/one-collapsed", "R19 · All stores · 1 notification · collapsed"], ["r19/alerts-drawer", "R19–R20 · Notifications drawer over All stores"], ["r20/thresholds", "R20 · Notification settings · Account level"]]],
     ["Same-day control and settings (R6–R7, R55)", [["r6/main", "R6–R7 · Main · FTE column with 7-day sparkline (panel closed)"], ["r55/account-settings", "R55 · Account settings panel"], ["r6/main-no-marketplaces", "R6–R7 · Main · stores without marketplaces"]]],
-    ["Store detail (R2, R6–R7)", [["r2/collapsed", "R2 · Committed breakdown"], ["r2/timeslot", "R2 · Time slot details drawer"], ["r2/store-settings", "R2 · Store settings drawer (opened from Store detail)"], ["r2/expanded", "R2 · Capacity vs. forecast · expanded"], ["r2/closed", "R2 · Closed store"], ["r2/collect", "R2 · Collect · Store detail"], ["r2/no-marketplaces", "R2 · Store without marketplaces"], ["r6/set-fte-error", "R6–R7 · Set FTE for a shift · error"], ["r6/set-fte-saved", "R6–R7 · Set FTE for a shift · saved"]]],
+    ["Store detail (R2, R6–R7)", [["r2/collapsed", "R2 · Committed breakdown"], ["r2/timeslot", "R2 · Time slot details drawer"], ["r2/store-settings", "R2 · Store settings drawer (opened from Store detail)"], ["r2/expanded", "R2 · Capacity vs. forecast · expanded"], ["r2/closed", "R2 · Closed store"], ["r2/collect", "R2 · Collect · Store detail"], ["r2/no-marketplaces", "R2 · Store without marketplaces"]]],
     ["Design options (R39, R40)", [["r39/option4", "R39 · Option 4 status column"], ["r39/option2", "R39 · Option 2 header chips"], ["r39/option5", "R39 · Option 5 slim banner"], ["r40/a", "R40 · Variant A"], ["r40/b", "R40 · Variant B"]]],
     ["Access and roles (R24–R25)", [["r24/signin", "R24–R25 · Desktop · Sign in"], ["r24/signin-validation", "R24–R25 · Desktop · Sign in · Field validation"], ["r24/signin-error", "R24–R25 · Desktop · Sign in · Backend error"], ["r24/signin-mobile", "R24–R25 · Mobile · Sign in"]]],
     ["Extra states and placeholders (no Figma frame)", [["r21/restriction", "Order restriction"], ["store/12/collapsed", "Generated store (placeholder data)"], ["orders", "Orders"], ["picking", "In-store picking"], ["couriers", "Couriers"]]]
@@ -78,7 +78,7 @@
     if (r === "r2/collect") return Object.assign(P, { page: "store", id: 2, chart: "collapsed", svc: "Collect" });
     if (r === "r2/closed") return Object.assign(P, { page: "store", id: 1, chart: "collapsed" });
     if (r === "r2/store-settings") return Object.assign(P, { page: "store", id: 2, drawer: "store" });
-    if ((m = r.match(/^r6\/set-fte(-error|-saved)?$/))) return Object.assign(P, { page: "store", id: 2, chart: "collapsed", drawer: "fte", shift: 0, fstate: m[1] ? m[1].slice(1) : "" });
+    if ((m = r.match(/^r6\/set-fte$/))) return Object.assign(P, { page: "store", id: 2, chart: "collapsed", drawer: "fte", shift: 0 });
     if ((m = r.match(/^store\/(\d+)\/(collapsed|expanded|settings|alerts|timeslot\/(\d+)|set-fte\/([01])(-error|-saved)?)$/)) && +m[1] < ALL.length) {
       const o = { page: "store", id: +m[1] };
       if (m[2] === "collapsed" || m[2] === "expanded") o.chart = m[2];
@@ -91,7 +91,7 @@
     return null;
   }
   const storeRoute = (id, chart) => { chart = chart || "collapsed"; return id === 2 ? "r2/" + chart : id === 1 && chart === "collapsed" ? "r2/closed" : `store/${id}/${chart}`; };
-  const fteRoute = (id, sh, st) => (id === 2 && sh === 0 ? "r6/set-fte" : `store/${id}/set-fte/${sh}`) + (st ? "-" + st : "");
+  const fteRoute = (id, sh, st) => !st && id === 2 && sh === 0 ? "r6/set-fte" : `store/${id}/set-fte/${sh}` + (st ? "-" + st : "");
   const slotRoute = (id, i) => id === 2 && i === 4 ? "r2/timeslot" : `store/${id}/timeslot/${i}`;
   const settingsRoute = id => id === 2 ? "r2/store-settings" : `store/${id}/settings`;
   const closeTarget = P => S.stack.length ? S.stack.pop() : P && P.page === "store" ? storeRoute(P.id, P.chart || S.chart) : "r19/default";
@@ -503,20 +503,20 @@
   const mkCell = (s, collect) => noMkView ? "" : collect ? "—" : slotClosed(s) ? '<span class="badge sm b-red">Closed</span>' : '<span class="badge sm b-green">Open</span>';
   const pctS = (a, b) => { const p = Math.round((a - b) * 100 / b); return (p > 0 ? "+" : p < 0 ? "\u2212" : "") + Math.abs(p) + "%"; };
   function storeTable(m, variant) {
-    const id = m.id, dpCell = (id, s, i) => { const off = !s.cap && !s.locked, key = id + ":" + i, raw = S.dp[key], v = off ? 0 : (raw === undefined || String(raw).trim() === "" ? s.cap : raw), over = !off && +v > s.max, hid = `dp-h-${id}-${i}`;
+    const id = m.id, noMk = noMkView || m.collect, dpCell = (id, s, i) => { const off = !s.cap && !s.locked, key = id + ":" + i, raw = S.dp[key], v = off ? 0 : (raw === undefined || String(raw).trim() === "" ? s.cap : raw), over = !off && +v > s.max, hid = `dp-h-${id}-${i}`;
       return `<input class="input num sm${over ? " err" : ""}" type="number" min="0" step="1" value="${v}" ${off ? "disabled" : ""} data-k="dp:${id}:${i}" data-max="${s.max}" aria-label="Delivery capacity, ${s.r}" aria-describedby="${hid}"${over ? ' aria-invalid="true"' : ""}>${off ? "" : `<span class="dp-h${over ? " err" : ""}" id="${hid}"${over ? ' role="alert"' : ""}>${over ? `Max ${s.max}. Add pickers to raise.` : `max ${s.max}`}</span>`}`; }, slotRow = (s, i) => {
       const used = s.cap - s.av, p = pct(used, s.cap);
-      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td>${noMkView ? "" : `<td>${mkCell(s, m.collect)}</td>`}<td>${dpCell(id, s, i)}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.cap ? `<span class="ofc">${s.fc}<span class="sub">${pctS(s.fc, s.cap)} capacity</span></span>` : "—"}</td><td>${s.com}</td><td>${s.av}</td></tr>`;
+      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td>${noMk ? "" : `<td>${mkCell(s, m.collect)}</td>`}<td>${dpCell(id, s, i)}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.cap ? `<span class="ofc">${s.fc}<span class="sub">${pctS(s.fc, s.cap)} capacity</span></span>` : "—"}</td><td>${s.com}</td><td>${s.av}</td></tr>`;
     };
     let rows = "";
     SHIFTS.forEach((g, si) => {
       const open = S.so[g.n] !== false, fv = shiftToday(id, si);
-      rows += `<tr class="band"><td colspan="${noMkView ? 6 : 7}"><button class="shift-t" data-act="sgrp" data-s="${g.n}" aria-expanded="${open}" aria-label="${g.n}, ${g.r}">${open ? I.down : I.right}<span><span class="sn">${g.n}</span><span class="sub">${g.r}</span></span></button></td></tr>`;
+      rows += `<tr class="band"><td colspan="${noMk ? 6 : 7}"><button class="shift-t" data-act="sgrp" data-s="${g.n}" aria-expanded="${open}" aria-label="${g.n}, ${g.r}">${open ? I.down : I.right}<span><span class="sn">${g.n}</span><span class="sub">${g.r}</span></span></button></td></tr>`;
       if (open) rows += m.slots.map((s, i) => [s, i]).slice(g.from, g.to).map(([s, i]) => slotRow(s, i)).join("");
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
     return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${noMkView && !m.collect ? `<div class="nomk-alert" role="status">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}<span>This store does not work with marketplaces.</span></div>` : ""}${mkRow}
-      <div class="tscroll"><table class="t-slots">${noMkView ? '<colgroup><col style="width:14.8%"><col style="width:20%"><col style="width:21.8%"><col style="width:16.5%"><col style="width:13.9%"><col style="width:13%"></colgroup>' : '<colgroup><col style="width:12.1%"><col style="width:16.3%"><col style="width:17.2%"><col style="width:19%"><col style="width:13.8%"><col style="width:11.2%"><col style="width:10.3%"></colgroup>'}<thead><tr><th>Time slot</th>${noMkView ? "" : "<th>Marketplaces</th>"}<th>Delivery capacity</th><th>Capacity use</th><th>Orders<br>forecast</th><th>Committed<br>orders</th><th>Available<br>orders</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tscroll"><table class="t-slots">${noMk ? '<colgroup><col style="width:14.8%"><col style="width:20%"><col style="width:21.8%"><col style="width:16.5%"><col style="width:13.9%"><col style="width:13%"></colgroup>' : '<colgroup><col style="width:12.1%"><col style="width:16.3%"><col style="width:17.2%"><col style="width:19%"><col style="width:13.8%"><col style="width:11.2%"><col style="width:10.3%"></colgroup>'}<thead><tr><th>Time slot</th>${noMk ? "" : "<th>Marketplaces</th>"}<th>Delivery capacity</th><th>Capacity use</th><th>Orders<br>forecast</th><th>Committed<br>orders</th><th>Available<br>orders</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
@@ -933,7 +933,7 @@
     else if (k === "ss:perFte") S.ss.perFte = v;
     else if (k === "ss:norm") S.ss.norm = v;
     else if (k === "rs:resume") S.rsResume = v;
-    else if (k.startsWith("fte:")) { S.fte[+k.slice(4)] = v; if (/set-fte-(saved|error)$/.test(route())) resetErrRoute(route(), route().replace(/-(saved|error)$/, "")); }
+    else if (k.startsWith("fte:")) { S.fte[+k.slice(4)] = v; if (/set-fte\/\d-(saved|error)$/.test(route())) resetErrRoute(route(), fteRoute(curP.id, curP.shift)); }
     else if (k.startsWith("dp:")) return;
     else return;
     renderDrawer();
