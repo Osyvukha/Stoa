@@ -178,10 +178,6 @@ td { padding: 8px; border-bottom: 1px solid #e9ecef; vertical-align: middle; }
 .signin .card { width: 100%; max-width: 400px; padding: 32px; }
 
 /* proto switcher */
-.proto { position: fixed; left: 12px; bottom: 12px; z-index: 40; font-size: 12px; }
-.proto > button { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 4px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
-.proto .list { position: absolute; bottom: 36px; left: 0; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px; width: 260px; max-height: 70vh; overflow: auto; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
-.proto .list a { display: block; padding: 4px 8px; color: var(--text); text-decoration: none; border-radius: 4px; } .proto .list a:hover { background: var(--bg); } .proto .list h6 { margin: 8px 8px 2px; font-size: 11px; color: var(--dimmed); text-transform: uppercase; }
 
 .burger { display: none; }
 @media (max-width: 900px) {
