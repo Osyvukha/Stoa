@@ -1044,3 +1044,7 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 table.st2 th:last-child, table.st2 td:last-child { text-align: right; padding-right: 18px; }
 table.st2 th:last-child .th-sort { justify-content: flex-end; }
 table.st2 th:last-child .th-sort { white-space: nowrap; text-align: right; }
+
+.si-be { margin: 0 0 20px; align-items: flex-start; } .si-be .al-msg { align-items: flex-start; } .si-be b { display: block; } .si-be .si-be-s { display: block; font-size: 14px; line-height: 20px; }
+.si-card .input.err { border-color: #da150b; }
+table.st2.has-mk th:nth-child(5), table.st2:not(.has-mk) th:nth-child(4) { white-space: nowrap; }

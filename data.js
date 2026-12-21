@@ -22,7 +22,7 @@ window.DATA = {
   // priority: high | med | low. type keys match the filter pills. Actions: Reopen / Update / Manage / Review / Add picker
   alerts: [
     { p: "high", type: "closed", t: "Closed 7 h · limit 6 h", s: "Calea Floreasca 133 · Sector 1 · Hub", a: "Reopen" },
-    { p: "high", type: "fte", t: "Closed · pickers set to 0", s: "Șos. Colentina 410 · Sector 2 · Store", a: "Set pickers (FTE)" },
+    { p: "high", type: "fte", t: "Capacity is 0", s: "Șos. Colentina 410 · Sector 2 · Store", a: "Set pickers (FTE)" },
     { p: "med", type: "prod", t: "Prep 1.9 min/item, norm 1.2", s: "Bd. Timișoara 26 · Sector 6 · Hub", a: "Manage", restricted: true },
     { p: "med", type: "prepup", t: "Prep up 1.2 → 1.7 min/item in 2 h", s: "Șos. Mihai Bravu 20 · Sector 2 · Store", a: "Review" },
     { p: "med", type: "fill", t: "Capacity 100% full by 10:00", s: "Șos. Pipera 45 · Sector 2 · Hub", a: "Review" },
@@ -35,10 +35,10 @@ window.DATA = {
     { p: "low", type: "idle", t: "Idle since 10:00, 67% unused", s: "Șos. Ștefan cel Mare 12 · Sector 2 · Store", a: "Set pickers (FTE)" },
     { p: "low", type: "idle", t: "Idle since 10:30, 70% unused", s: "Calea Rahovei 266 · Sector 5 · Store", a: "Set pickers (FTE)" }
   ],
-  alertTypes: [["all", "All"], ["closed", "Store closed"], ["fte", "FTE zero"], ["prod", "Slow preparation"], ["prepup", "Prep time rising"], ["fill", "Fast fill"], ["fc", "Day forecast"], ["fcslot", "Slot forecast"], ["idle", "Idle capacity"]],
+  alertTypes: [["all", "All"], ["closed", "Store closed"], ["fte", "Fulfilment capacity zero"], ["prod", "Slow preparation"], ["prepup", "Prep time rising"], ["fill", "Fast fill"], ["fc", "Day forecast"], ["fcslot", "Slot forecast"], ["idle", "Idle capacity"]],
   // Notification settings rows: [label, value, unit, priority, description, shown]
   thresholds: [
-    ["Store closed", 6, "h", "High", "Notification after closed for (hours)", true], ["FTE zero", 0, "FTE", "High", "Notification when FTE is at or below", true],
+    ["Store closed", 6, "h", "High", "Notification after closed for (hours)", true], ["Fulfilment capacity zero", 0, "FTE", "High", "Notification when FTE is at or below", true],
     ["Slow preparation", 1.8, "min/item", "Medium", "Prep time above (min/item)", true], ["Prep time rising", 0.5, "min/item", "Medium", "Prep time rises by (min/item)", true],
     ["Fast fill", 20, "%", "Medium", "Filling faster than plan (%)", true], ["Forecast above capacity", 10, "%", "Medium", "Notification when forecast is over by (%)", true],
     ["Idle capacity", 30, "min", "Low", "Notification when unused for (minutes)", false]
