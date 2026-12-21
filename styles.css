@@ -1041,9 +1041,8 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 .toast-act { color: var(--brand) !important; font-weight: 500 !important; }
 
 /* stores list: last column (Orders / target) is right-aligned, closer to the table edge */
-table.st2 th:last-child, table.st2 td:last-child { text-align: right; padding-right: 18px; }
-table.st2 th:last-child .th-sort { justify-content: flex-end; }
-table.st2 th:last-child .th-sort { white-space: nowrap; text-align: right; }
+table.st2 th:last-child, table.st2 td:last-child { text-align: left; padding-right: 18px; }
+table.st2 th:last-child .th-sort { justify-content: flex-start; white-space: nowrap; text-align: left; }
 
 .si-be { margin: 0 0 20px; align-items: flex-start; } .si-be .al-msg { align-items: flex-start; } .si-be b { display: block; } .si-be .si-be-s { display: block; font-size: 14px; line-height: 20px; }
 .si-card .input.err { border-color: #da150b; }
