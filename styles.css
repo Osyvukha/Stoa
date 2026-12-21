@@ -910,11 +910,11 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 .card.sd table.t-slots thead th { padding-top: 4px; padding-bottom: 4px; }
 
 /* Demo-only switchers (Versions, Country): same native-select pill style */
-.sw-group { position: fixed; left: 12px; bottom: 12px; z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100vw - 24px); }
+.sw-group { position: fixed; left: 12px; bottom: 12px; z-index: 45; display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 216px; max-width: calc(100vw - 24px); }
 .sw-pill { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; background: #fff; border: 1px solid #868e96; border-radius: 16px; font: 600 12px/16px Inter, system-ui, sans-serif; color: #212529; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .sw-pill.vsw { order: 1; }
 .sw-pill.cc { order: 2; }
-.sw-pill select { font: inherit; color: inherit; background: transparent; border: 0; border-radius: 8px; padding: 2px 2px; cursor: pointer; }
+.sw-pill select { flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent; border: 0; border-radius: 8px; padding: 2px 2px; cursor: pointer; }
 .sw-pill select:focus-visible { outline: 2px solid #1971c2; outline-offset: 1px; }
 @media print { .sw-group { display: none; } }
 
