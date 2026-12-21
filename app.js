@@ -735,6 +735,7 @@
     return allStores(P);
   }
   function protoSwitcher() {
+    return ""; // "Screens" menu removed; routes stay reachable by URL hash
     if (EMBED) return "";
     return `<div class="proto"><button data-act="proto" aria-expanded="${S.protoOpen}">Screens</button>${S.protoOpen ? `<div class="list">${ROUTES.map(([g, l]) => `<h6>${g}</h6>${l.map(([k, n]) => `<a href="#/${k}" ${k === route() ? 'aria-current="page" style="font-weight:700"' : ""}>${n}</a>`).join("")}`).join("")}</div>` : ""}</div>`;
   }
