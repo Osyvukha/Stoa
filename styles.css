@@ -1068,12 +1068,12 @@ table.stores.st2 thead th, table.stores.st2 thead th .th-sort { white-space: now
 .cap-edit .ce-x { background: none; border: 0; padding: 4px; cursor: pointer; color: var(--text); border-radius: 8px; display: inline-flex; }
 .cap-edit .ce-s { margin: 0 0 16px; }
 .cap-edit .ce-l { display: block; font-weight: 600; font-size: 14px; margin: 0 0 6px; }
-.cap-edit .ce-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.cap-edit .ce-row { display: flex; align-items: center; gap: 10px; margin-bottom: 0; }
 .cap-edit .ce-row .input { width: 120px; }
 .cap-edit .ce-row .dp-h { position: static; display: inline; white-space: nowrap; }
 .cap-edit select.input { width: 100%; margin-bottom: 20px; }
 .cap-edit .err-msg { display: block; margin: 0 0 12px; }
-.cap-edit .ce-l + select, .cap-edit .ce-row + .ce-l, .cap-edit .err-msg + .ce-l { margin-top: 12px; }
+.cap-edit .ce-row + .ce-l, .cap-edit .err-msg + .ce-l { margin-top: 12px; }
 .cap-edit .err-msg { color: #da150b; font-size: 12px; }
 .cap-edit select.select { width: 100%; box-sizing: border-box; font-size: 14px; color: var(--text); cursor: pointer; }
 .cap-edit select.select:required:invalid { color: #6b747b; }
@@ -1082,3 +1082,5 @@ table.stores.st2 thead th, table.stores.st2 thead th .th-sort { white-space: now
 .cap-edit .select:focus-visible, .cap-edit .input:focus-visible { outline: 2px solid var(--brand); outline-offset: 0; border-color: var(--brand); }
 .cap-edit .ce-row .input.num { height: 36px; width: 120px; font-size: 14px; }
 .cap-edit select.select { margin-bottom: 20px; } .cap-edit .ce-h h2 { color: var(--text); }
+
+.cap-edit .ce-l { margin: 0 0 6px; } .cap-edit .ce-row + .ce-l, .cap-edit .err-msg + .ce-l { margin-top: 16px; } .cap-edit .err-msg { margin: 4px 0 0; }
