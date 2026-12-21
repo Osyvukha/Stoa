@@ -1047,4 +1047,4 @@ table.st2 th:last-child .th-sort { white-space: nowrap; text-align: right; }
 
 .si-be { margin: 0 0 20px; align-items: flex-start; } .si-be .al-msg { align-items: flex-start; } .si-be b { display: block; } .si-be .si-be-s { display: block; font-size: 14px; line-height: 20px; }
 .si-card .input.err { border-color: #da150b; }
-table.st2.has-mk th:nth-child(5), table.st2:not(.has-mk) th:nth-child(4) { white-space: nowrap; }
+table.stores.st2 thead th, table.stores.st2 thead th .th-sort { white-space: nowrap; }

@@ -460,7 +460,7 @@
       <td>${s.forecast}<span class="sub ${s.vs > 0 ? "warn" : ""}">${s.vs === null ? "No capacity" : `${signed(s.vs)}% capacity`}</span></td>
       <td class="${s.prep && s.prep >= th ? "pos" : ""}">${s.prep ? s.prep.toFixed(1) : "—"}</td><td>${s.cap ? ordersOf(s).join(" / ") : "—"}</td></tr>`;
     }).join("");
-    const cols = withMk ? [180, 167, 189, 145, 165, 169] : [202, 192, 147, 167, 172];
+    const cols = withMk ? [186, 150, 180, 160, 151, 160] : [240, 190, 165, 151, 160];
     const colg = `<colgroup>${cols.map(w => `<col style="width:${(w * 100 / cols.reduce((a, b) => a + b, 0)).toFixed(2)}%">`).join("")}</colgroup>`;
     const nc = cols.length;
     const empty = shown.length === 0 ? `<tr><td colspan="${nc}" class="empty" style="text-align:center;padding:32px">No stores match the filters</td></tr>` : "";
