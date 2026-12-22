@@ -275,12 +275,12 @@
     const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT, capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
     let kpis;
-    if (fixture) kpis = [["Picks per hour", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast/capacity", "\u22122%", "+1%", 1], ordCard(ordersOf(st, fcT)[0], fcT)];
-    else if (closed) kpis = [["Picks per hour", "—", "", 1], ["Items to prepare", "—", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast/capacity", "—", "", 1], ["Orders vs target", "—", "", 1]];
+    if (fixture) kpis = [["Picks per hour", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast vs capacity", "\u22122%", "+1%", 1], ordCard(ordersOf(st, fcT)[0], fcT)];
+    else if (closed) kpis = [["Picks per hour", "—", "", 1], ["Items to prepare", "—", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast vs capacity", "—", "", 1], ["Orders vs target", "—", "", 1]];
     else {
       const pick = Math.max(1, Math.round(st.fte * 1.55 * (collect ? .4 : 1))), vsF = capT ? Math.round((fcT / capT - 1) * 100) : 0, [ek, tk] = ordersOf(st, fcT);
       kpis = [["Picks per hour", String(36 + (D.hash(id) % 15)), "+" + d(), 1], ["Items to prepare", String(Math.round(comT * 1.11)), "+" + d() + "%", 1], ["Prep time, min/item", st.prep.toFixed(1), "+0." + d(), 1],
-        ["Capacity use", util + "%", "+" + d() + "%", 1], ["Forecast/capacity", signed(vsF) + "%", "+" + d() + "%", 1], ordCard(ek, tk)];
+        ["Capacity use", util + "%", "+" + d() + "%", 1], ["Forecast vs capacity", signed(vsF) + "%", "+" + d() + "%", 1], ordCard(ek, tk)];
     }
     kpis = [3, 4, 0, 1, 2, 5].map(i => kpis[i]); // Capacity use, Forecast over capacity, then the rest
     return { id, st, slots, fixture, closed, collect, capT, fcT, comT, comPct: pct(comT, capT), kpis };
@@ -431,7 +431,7 @@
   // Which direction is good for each KPI: 1 = up is good, -1 = up is bad, 0 = no judgement (neutral colour)
   const kpiGood = n => /^Orders vs target|^Available (FTE|pickers)|^Picks per hour|^Best store/.test(n) ? 1 : /^Prep time/.test(n) ? -1 : 0;
   const delta = k => { if (!k[2]) return ""; if (k[3] === 2) return `<span class="neutral">${k[2]}</span>`;
-    const neg = /^[−-]/.test(k[2]), fc = k[0] === "Forecast/capacity", over = fc && parseFloat(String(k[1]).replace("−", "-")) > 0, g = kpiGood(k[0]);
+    const neg = /^[−-]/.test(k[2]), fc = k[0] === "Forecast vs capacity", over = fc && parseFloat(String(k[1]).replace("−", "-")) > 0, g = kpiGood(k[0]);
     const cls = fc ? (over ? "down" : "flat") : g === 0 ? "flat" : (neg === (g < 0)) ? "up" : "down"; // green only when the change is good, red only when it is bad
     const base = S.day ? "the same weekday last week" : "the same time yesterday";
     return `<span class="${cls}" title="Change against ${base}">${neg ? I.tDown : I.tUp} ${k[2]}<span class="sr"> against ${base}</span></span>`; };
@@ -486,7 +486,9 @@
     earn: v => { const o = ordersOf(v); return o ? o[0] : null; }
   };
   const sortRows = rows => {
-    const k = S.sort.k, d = S.sort.d; if (!k || !d) return rows; const f = SORT_KEY[k], dir = d === "asc" ? 1 : -1;
+    const k = S.sort.k, d = S.sort.d; if (!k || !d) return rows;
+    if (k === "name") return rows.map((v, i) => [v, i]).sort((a, b) => (a[0].name.localeCompare(b[0].name, undefined, { numeric: true, sensitivity: "base" })) * (d === "asc" ? 1 : -1) || a[1] - b[1]).map(x => x[0]);
+    const f = SORT_KEY[k], dir = d === "asc" ? 1 : -1;
     return rows.map((v, i) => [v, f(v), i]).sort((a, b) => {
       if ((a[1] === null) !== (b[1] === null)) return a[1] === null ? 1 : -1;
       if (a[1] !== b[1] && a[1] !== null) return (a[1] - b[1]) * dir;
@@ -516,7 +518,7 @@
     const pg = pageItems(S.page, pages).map(n => n === "…" ? "…" : `<button class="pg ${S.page === n ? "on" : ""}" data-act="page" data-n="${n}" ${S.page === n ? 'aria-current="page"' : ""}>${n}</button>`).join(" ");
     const df = DAYF[S.day], uBase = Math.min(99, Math.round(LISTU * df * (S.service === "Collect" ? .85 : 1)));
     const dd = (i, f) => { if (!S.day) return D.kpisAll[i][2]; const h = D.hash("kpi" + S.day + i), n = (h % 9) - 3 || 1; return f ? signed(n * .5) : signed(n) + "%"; }; // other days: change against the same weekday last week
-    const kp = [["Capacity use", uBase + "%", dd(0), 1], ["Forecast/capacity", signed(LISTV + Math.round((df - 1) * 80)) + "%", dd(1), 1], ["Orders vs target", signed(-10 + Math.round((df - 1) * 40)) + "%", dd(2), 1], [D.kpisAll[4][0], Math.round(751 * df) + " orders", dd(4), 1]];
+    const kp = [["Capacity use", uBase + "%", dd(0), 1], ["Forecast vs capacity", signed(LISTV + Math.round((df - 1) * 80)) + "%", dd(1), 1], ["Orders vs target", signed(-10 + Math.round((df - 1) * 40)) + "%", dd(2), 1], [D.kpisAll[4][0], Math.round(751 * df) + " orders", dd(4), 1]];
     const oa = openAllCount(), heading = `<h5 id="st-h">Stores (${ALL.length})</h5>`
       + (v === "o4" ? `<span class="hd-note">Marketplaces open: ${oa} / ${ALL.length}</span>` : "")
       + (v === "o2" ? `<span class="hd-note">Stores open on</span><span class="chip-o">Glovo 240</span><span class="chip-o">Wolt 228</span><span class="chip-o">Bolt 219</span>` : "");
@@ -529,7 +531,7 @@
           ${cityCombo()}
           <select class="select" data-k="service" aria-label="Service">${["All", "Fast delivery", "Same day", "Next day", "Collect"].map(x => `<option ${S.service === x ? "selected" : ""} value="${x}">Service: ${x}</option>`).join("")}</select></div>
         ${banner}
-        <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr><th>Store</th>${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("Capacity use", "use")}${sortTh("Orders forecast", "fc")}${sortTh("Prep, min/item", "prep")}${sortTh("Orders / target", "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
+        <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr>${sortTh("Store", "name")}${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("Capacity use", "use")}${sortTh("Orders forecast", "fc")}${sortTh("Prep, min/item", "prep")}${sortTh("Orders / target", "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
         <div class="pager"><span>${shown.length ? `${from + 1}–${from + shown.length} of ${totalN}` : `0 of ${totalN}`}</span><div class="pager-r"><div class="pages"><button class="pg" data-act="page" data-n="${Math.max(1, S.page - 1)}" aria-label="Previous page" ${S.page === 1 ? "disabled" : ""}>${svg('<path d="m15 6-6 6 6 6"/>', 14)}</button>${pg}<button class="pg" data-act="page" data-n="${Math.min(pages, S.page + 1)}" aria-label="Next page" ${S.page === pages ? "disabled" : ""}>${svg('<path d="m9 6 6 6-6 6"/>', 14)}</button></div><span class="per">Per page <select class="select sm" data-k="per" aria-label="Per page"><option ${S.per === 10 ? "selected" : ""}>10</option><option ${S.per === 25 ? "selected" : ""}>25</option></select></span></div></div>
       </section>`;
     return shell(inner, "Capacity overview", `${settingsBtn("Account settings")}<label for="period">Date</label>${periodSelect()}`, kp);
@@ -818,7 +820,7 @@
   // ---------- events ----------
   const push = () => { S.stack.push(route()); };
   const focusOn = () => S.focus && curP && curP.page !== "all" && curP.id === S.focus.id ? S.focus : null;
-  const focusCard = ty => ({ prod: "Prep time", prepup: "Prep time", fc: "Forecast/capacity", fcslot: "Forecast/capacity", fill: "Capacity use", idle: "Capacity use" })[ty];
+  const focusCard = ty => ({ prod: "Prep time", prepup: "Prep time", fc: "Forecast vs capacity", fcslot: "Forecast vs capacity", fill: "Capacity use", idle: "Capacity use" })[ty];
   const kpiHl = name => { const f = focusOn(); return f && name.startsWith(focusCard(f.ty) || "\u0000") ? " hl" : ""; };
   function alertAction(a, id, ty, tt) {
     if (a === "Reopen") {

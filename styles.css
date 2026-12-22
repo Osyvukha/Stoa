@@ -927,8 +927,8 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 
 /* Stores without marketplaces (Figma R6–R7, R2) */
 .b-gray { background: #f1f3f5; color: #343a40; }
-.nomk-alert { display: flex; align-items: center; gap: 12px; margin: 0 0 24px; padding: 16px; border-radius: 8px; background: var(--green-bg); color: #1b1b1b; font-size: 14px; }
-.nomk-alert svg { flex: none; color: var(--green-fg); }
+.nomk-alert { display: flex; align-items: center; gap: 12px; margin: 0 0 24px; padding: 16px; border-radius: 8px; background: #e7f5ff; color: #1b1b1b; font-size: 14px; }
+.nomk-alert svg { flex: none; color: #1c7ed6; }
 
 /* City/town search combobox (Figma R19 City/town search open / typed) */
 .combo.city { width: 200px; flex: none; }

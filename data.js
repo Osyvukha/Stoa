@@ -2,11 +2,11 @@
 window.DATA = {
   // used/cap = capacity use today; orders so far / target are computed from forecast x share (see ordersOf in app.js); prep = min/item
   stores: [
-    { name: "Calea Floreasca 133", sub: "București · Hub", status: "CLOSED", fte: 0, used: null, cap: null, forecast: 420, vs: null, prep: null, earned: null, target: null },
+    { name: "Calea Floreasca 133", sub: "București · Darkstore", status: "CLOSED", fte: 0, used: null, cap: null, forecast: 420, vs: null, prep: null, earned: null, target: null },
     { name: "Șos. Colentina 410", sub: "București · Store", status: "CLOSED", fte: 0, used: null, cap: null, forecast: 350, vs: null, prep: null, earned: null, target: null },
-    { name: "Bd. Timișoara 26", sub: "Timișoara · Hub", status: "OPEN", fte: 3.5, used: 410, cap: 500, forecast: 490, vs: -2, prep: 1.9, earned: "13.3M", target: "14.8M", detail: "timisoara" },
-    { name: "Șos. Pipera 45", sub: "București · Hub", status: "OPEN", fte: 5.0, used: 745, cap: 760, forecast: 980, vs: 29, prep: 1.3, earned: "18.7M", target: "20.8M" },
-    { name: "Calea Victoriei 200", sub: "București · Hub", status: "OPEN", fte: 6.0, used: 690, cap: 700, forecast: 833, vs: 19, prep: 1.1, earned: "21.2M", target: "23.5M" },
+    { name: "Bd. Timișoara 26", sub: "Timișoara · Darkstore", status: "OPEN", fte: 3.5, used: 410, cap: 500, forecast: 490, vs: -2, prep: 1.9, earned: "13.3M", target: "14.8M", detail: "timisoara" },
+    { name: "Șos. Pipera 45", sub: "București · Darkstore", status: "OPEN", fte: 5.0, used: 745, cap: 760, forecast: 980, vs: 29, prep: 1.3, earned: "18.7M", target: "20.8M" },
+    { name: "Calea Victoriei 200", sub: "București · Darkstore", status: "OPEN", fte: 6.0, used: 690, cap: 700, forecast: 833, vs: 19, prep: 1.1, earned: "21.2M", target: "23.5M" },
     { name: "Bd. Iuliu Maniu 300", sub: "București · Store", status: "OPEN", fte: 3.5, used: 700, cap: 720, forecast: 857, vs: 19, prep: 1.4, earned: "15.8M", target: "17.5M" },
     { name: "Șos. Ștefan cel Mare 12", sub: "București · Store", status: "IDLE", fte: 2.0, used: 210, cap: 640, forecast: 563, vs: -12, prep: 1.5, earned: "5.3M", target: "5.8M" },
     { name: "Șos. Mihai Bravu 20", sub: "București · Store", status: "OPEN", fte: 2.5, used: 470, cap: 520, forecast: 561, vs: 8, prep: 1.7, earned: "12.8M", target: "14.2M" },
@@ -21,17 +21,17 @@ window.DATA = {
   ],
   // priority: high | med | low. type keys match the filter pills. Actions: Reopen / Update / Manage / Review / Add picker
   alerts: [
-    { p: "high", type: "closed", t: "Closed 7 h · limit 6 h", s: "Calea Floreasca 133 · București · Hub", a: "Reopen" },
-    { p: "high", type: "fte", t: "Capacity is 0", s: "Șos. Colentina 410 · București · Store", a: "Set pickers (FTE)" },
-    { p: "med", type: "prod", t: "Prep 1.9 min/item, norm 1.2", s: "Bd. Timișoara 26 · Timișoara · Hub", a: "Manage", restricted: true },
+    { p: "high", type: "closed", t: "Closed 7 h · limit 6 h", s: "Calea Floreasca 133 · București · Darkstore", a: "Reopen" },
+    { p: "high", type: "fte", t: "Capacity is 0", s: "Șos. Colentina 410 · București · Store", a: "Review" },
+    { p: "med", type: "prod", t: "Prep 1.9 min/item, norm 1.2", s: "Bd. Timișoara 26 · Timișoara · Darkstore", a: "Manage", restricted: true },
     { p: "med", type: "prepup", t: "Prep up 1.2 → 1.7 min/item in 2 h", s: "Șos. Mihai Bravu 20 · București · Store", a: "Review" },
-    { p: "med", type: "fill", t: "Capacity 100% full by 10:00", s: "Șos. Pipera 45 · București · Hub", a: "Review" },
+    { p: "med", type: "fill", t: "Capacity 100% full by 10:00", s: "Șos. Pipera 45 · București · Darkstore", a: "Review" },
     { p: "med", type: "fill", t: "Capacity 95% full by 11:00", s: "Șos. Mihai Bravu 20 · București · Store", a: "Review" },
-    { p: "med", type: "fc", t: "Forecast +19% vs capacity", s: "Calea Victoriei 200 · București · Hub", a: "Review" },
+    { p: "med", type: "fc", t: "Forecast +19% vs capacity", s: "Calea Victoriei 200 · București · Darkstore", a: "Review" },
     { p: "med", type: "fc", t: "Forecast +19% vs capacity", s: "Bd. Iuliu Maniu 300 · București · Store", a: "Review" },
-    { p: "med", type: "fc", t: "Forecast +29% vs capacity", s: "Șos. Pipera 45 · București · Hub", a: "Review" },
-    { p: "med", type: "fcslot", t: "Slot forecast +20% vs capacity", s: "Bd. Timișoara 26 · Timișoara · Hub", a: "Review" },
-    { p: "med", type: "fill", t: "Slot approaching capacity 98% · 12:00–13:00", s: "Bd. Timișoara 26 · Timișoara · Hub", a: "Add picker" },
+    { p: "med", type: "fc", t: "Forecast +29% vs capacity", s: "Șos. Pipera 45 · București · Darkstore", a: "Review" },
+    { p: "med", type: "fcslot", t: "Slot forecast +20% vs capacity", s: "Bd. Timișoara 26 · Timișoara · Darkstore", a: "Review" },
+    { p: "med", type: "fill", t: "Slot approaching capacity 98% · 12:00–13:00", s: "Bd. Timișoara 26 · Timișoara · Darkstore", a: "Add picker" },
     { p: "low", type: "idle", t: "Idle since 10:00, 67% unused", s: "Șos. Ștefan cel Mare 12 · București · Store", a: "Set pickers (FTE)" },
     { p: "low", type: "idle", t: "Idle since 10:30, 70% unused", s: "Calea Rahovei 266 · Brașov · Store", a: "Set pickers (FTE)" }
   ],
