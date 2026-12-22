@@ -50,7 +50,7 @@ window.DATA = {
     slots: [
       { r: "08:00–09:00", cap: 90, com: 65, av: 15, fc: 96 }, { r: "09:00–10:00", cap: 80, com: 58, av: 13, fc: 86 },
       { r: "10:00–11:00", cap: 60, com: 42, av: 0, fc: 64 }, { r: "11:00–12:00", cap: 70, com: 52, av: 10, fc: 84 },
-      { r: "12:00–13:00", cap: 80, com: 72, av: 2, fc: 76, internal: { "Same day": 43 }, market: { Wolt: 17, Bolt: 6, Glovo: 6 } },
+      { r: "12:00–13:00", cap: 80, com: 72, av: 2, fc: 58, internal: { "Same day": 43 }, market: { Wolt: 17, Bolt: 6, Glovo: 6 } },
       { r: "13:00–14:00", cap: 100, com: 60, av: 30, fc: 84 }
     ],
     // Set pickers (FTE) drawer: the next 7 days starting today (Thu 26 Nov): FTE per shift, forecast per day
