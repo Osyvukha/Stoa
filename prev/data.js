@@ -32,8 +32,8 @@ window.DATA = {
     { p: "med", type: "fc", t: "Forecast +29% vs capacity", s: "Șos. Pipera 45 · Sector 2 · Hub", a: "Review" },
     { p: "med", type: "fcslot", t: "Slot forecast +20% vs capacity", s: "Bd. Timișoara 26 · Sector 6 · Hub", a: "Review" },
     { p: "med", type: "fill", t: "Slot approaching capacity 98% · 12:00–13:00", s: "Bd. Timișoara 26 · Sector 6 · Hub", a: "Add picker" },
-    { p: "low", type: "idle", t: "Idle since 10:00, 67% unused", s: "Șos. Ștefan cel Mare 12 · Sector 2 · Store", a: "Set pickers (FTE)" },
-    { p: "low", type: "idle", t: "Idle since 10:30, 70% unused", s: "Calea Rahovei 266 · Sector 5 · Store", a: "Set pickers (FTE)" }
+    { p: "low", type: "idle", t: "Idle since 10:00, 67% unused", s: "Șos. Ștefan cel Mare 12 · Sector 2 · Store", a: "Review" },
+    { p: "low", type: "idle", t: "Idle since 10:30, 70% unused", s: "Calea Rahovei 266 · Sector 5 · Store", a: "Review" }
   ],
   alertTypes: [["all", "All"], ["closed", "Store closed"], ["fte", "FTE zero"], ["prod", "Slow preparation"], ["prepup", "Prep time rising"], ["fill", "Fast fill"], ["fc", "Day forecast"], ["fcslot", "Slot forecast"], ["idle", "Idle capacity"]],
   // Notification settings rows: [label, value, unit, priority, description, shown]

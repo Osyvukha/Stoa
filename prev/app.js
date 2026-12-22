@@ -268,7 +268,7 @@
     let list = activeAlerts().filter(a => a.s.split(" · ")[0] === st.name).map(a => ({ p: a.p, t: a.t, s: "", a: a.a }));
     if (!list.length) {
       if (st.status === "CLOSED") list.push({ p: "high", t: "Closed · pickers set to 0", s: "", a: "Reopen" });
-      if (st.status === "IDLE") list.push({ p: "low", t: "Idle capacity", s: "", a: "Set pickers (FTE)" });
+      if (st.status === "IDLE") list.push({ p: "low", t: "Idle capacity", s: "", a: "Review" });
       if (st.vs >= 15) list.push({ p: "med", t: "Forecast +" + st.vs + "% vs capacity", s: "", a: "Review" });
       if (st.cap && pct(st.used, st.cap) >= 95) list.push({ p: "med", t: "Approaching capacity", s: "", a: "Add picker" });
     }
