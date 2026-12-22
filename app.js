@@ -451,7 +451,7 @@
       <main class="main">
         <header class="top">
           <div class="top-row"><div style="display:flex;gap:12px;align-items:center"><button class="burger" data-act="menu-open" aria-label="Open menu">${I.menu}</button><div class="ttl"><h1>${title}</h1>${crumbHtml}</div></div><div class="top-controls">${controls}</div></div>
-          <div class="kpis k${kpis.length}">${kpis.map(k => `<div class="kpi${k[0].length > 20 ? " wrap" : ""}${kpiHl(k[0])}"${k[4] ? ` title="${k[4]}"` : ""}><div class="t"><span>${k[0].replace("/", "/<wbr>")}</span></div><div class="v"><b>${k[1]}</b>${delta(k)}</div></div>`).join("")}</div>
+          <div class="kpis k${kpis.length}">${kpis.map(k => `<div class="kpi${k[0] === "Capacity use" ? " kpi-cap" : ""}${k[0].length > 20 ? " wrap" : ""}${kpiHl(k[0])}"${k[4] ? ` title="${k[4]}"` : ""}><div class="t"><span>${k[0].replace("/", "/<wbr>")}</span></div><div class="v"><b>${k[1]}</b>${delta(k)}</div></div>`).join("")}</div>
           ${kpis.some(k => k[2]) ? `<p class="kpi-note">Changes are vs ${S.day ? "the same weekday last week" : "yesterday at the same hour"}.</p>` : ""}
         </header>
         <div class="content ${cls || ""}">${inner}</div>

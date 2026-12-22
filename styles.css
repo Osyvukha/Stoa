@@ -1227,3 +1227,35 @@ table.stores thead th, table.stores.st2 thead th, table.stores.st2.has-mk thead 
   .combo.city ul li[aria-selected="true"] { justify-content: flex-start; }
   .combo.city ul li[aria-selected="true"]::before { margin-right: 0; }
 }
+/* Figma 12.22: override modals */
+.modal.cap-edit { padding: 16px; }
+.modal.cap-edit .ce-h h2 { font-weight: 400; }
+.modal.cap-edit .ce-l { margin-top: 20px; }
+.modal.cap-edit .m-actions { margin-top: 16px; }
+.modal.cap-edit .m-actions .btn { padding: 0 18px; }
+.modal.cap-edit .m-actions .btn:not(.filled) { color: var(--text, #11181c); border-color: #dee2e6; }
+/* Figma 12.22: account settings drawer rhythm */
+@media (min-width: 901px) {
+  .set-body > .desc:first-child { margin-top: -12px; }
+  .set-body .cap-row.pt { padding-top: 10px; padding-bottom: 10px; border-bottom: 0; }
+  .set-body .pt-meta:has(.pt-live:empty) { height: 0; margin: 0; padding: 0; overflow: hidden; }
+  .set-body .th-row:not(.th-h) { padding: 10px 0; }
+  .set-body .th-row:not(.th-h) .sub { margin-top: 6px; display: block; }
+  .set-body .th-row.th-h { margin-top: 12px; }
+}
+@media (min-width: 901px) {
+  .drawer .set-body > p.desc:first-child { margin-top: -12px; }
+  .set-body .th-row:not(.th-h) { padding: 12px 0; }
+}
+@media (min-width: 901px) {
+  .drawer .set-body > p.desc:first-child { margin-top: -12px !important; }
+  .drawer .set-body .cap-row.pt { border-bottom: 0 !important; }
+  .drawer .set-body .pt-meta { border-top: 0 !important; }
+}
+@media (min-width: 901px) { .drawer .set-body > p.desc:first-child { margin-top: 0 !important; } }
+@media (min-width: 901px) {
+  .drawer .ts-sum .ts-leg div, .drawer .ts-card .ts-row { padding-left: 10px; padding-right: 10px; }
+  .drawer .ts-card .ts-grp { margin-top: 18px; }
+  .drawer .ts-card .ts-grp + .ts-row, .drawer .ts-card .ts-hd + .ts-row { margin-top: 7px; }
+}
+.kpi.kpi-cap .v .up, .kpi.kpi-cap .v .down { color: var(--text, #1a1b1e); }
