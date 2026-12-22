@@ -2,18 +2,18 @@
 window.DATA = {
   // used/cap = capacity use today; orders so far / target are computed from forecast x share (see ordersOf in app.js); prep = min/item
   stores: [
-    { name: "Calea Floreasca 133", sub: "Sector 1 · Hub", status: "CLOSED", fte: 0, used: null, cap: null, forecast: 420, vs: null, prep: null, earned: null, target: null },
-    { name: "Șos. Colentina 410", sub: "Sector 2 · Store", status: "CLOSED", fte: 0, used: null, cap: null, forecast: 350, vs: null, prep: null, earned: null, target: null },
-    { name: "Bd. Timișoara 26", sub: "Sector 6 · Hub", status: "OPEN", fte: 3.5, used: 410, cap: 500, forecast: 490, vs: -2, prep: 1.9, earned: "13.3M", target: "14.8M", detail: "timisoara" },
-    { name: "Șos. Pipera 45", sub: "Sector 2 · Hub", status: "OPEN", fte: 5.0, used: 745, cap: 760, forecast: 980, vs: 29, prep: 1.3, earned: "18.7M", target: "20.8M" },
-    { name: "Calea Victoriei 200", sub: "Sector 1 · Hub", status: "OPEN", fte: 6.0, used: 690, cap: 700, forecast: 833, vs: 19, prep: 1.1, earned: "21.2M", target: "23.5M" },
-    { name: "Bd. Iuliu Maniu 300", sub: "Sector 6 · Store", status: "OPEN", fte: 3.5, used: 700, cap: 720, forecast: 857, vs: 19, prep: 1.4, earned: "15.8M", target: "17.5M" },
-    { name: "Șos. Ștefan cel Mare 12", sub: "Sector 2 · Store", status: "IDLE", fte: 2.0, used: 210, cap: 640, forecast: 563, vs: -12, prep: 1.5, earned: "5.3M", target: "5.8M" },
-    { name: "Șos. Mihai Bravu 20", sub: "Sector 2 · Store", status: "OPEN", fte: 2.5, used: 470, cap: 520, forecast: 561, vs: 8, prep: 1.7, earned: "12.8M", target: "14.2M" },
-    { name: "Calea Rahovei 266", sub: "Sector 5 · Store", status: "IDLE", fte: 1.5, used: 90, cap: 300, forecast: 210, vs: -30, prep: 1.3, earned: "3.1M", target: "3.5M" },
-    { name: "Bd. Unirii 35", sub: "Sector 3 · Store", status: "OPEN", fte: 3.0, used: 510, cap: 600, forecast: 558, vs: -7, prep: 1.4, earned: "10.2M", target: "11.3M" }
+    { name: "Calea Floreasca 133", sub: "București · Hub", status: "CLOSED", fte: 0, used: null, cap: null, forecast: 420, vs: null, prep: null, earned: null, target: null },
+    { name: "Șos. Colentina 410", sub: "București · Store", status: "CLOSED", fte: 0, used: null, cap: null, forecast: 350, vs: null, prep: null, earned: null, target: null },
+    { name: "Bd. Timișoara 26", sub: "Timișoara · Hub", status: "OPEN", fte: 3.5, used: 410, cap: 500, forecast: 490, vs: -2, prep: 1.9, earned: "13.3M", target: "14.8M", detail: "timisoara" },
+    { name: "Șos. Pipera 45", sub: "București · Hub", status: "OPEN", fte: 5.0, used: 745, cap: 760, forecast: 980, vs: 29, prep: 1.3, earned: "18.7M", target: "20.8M" },
+    { name: "Calea Victoriei 200", sub: "București · Hub", status: "OPEN", fte: 6.0, used: 690, cap: 700, forecast: 833, vs: 19, prep: 1.1, earned: "21.2M", target: "23.5M" },
+    { name: "Bd. Iuliu Maniu 300", sub: "București · Store", status: "OPEN", fte: 3.5, used: 700, cap: 720, forecast: 857, vs: 19, prep: 1.4, earned: "15.8M", target: "17.5M" },
+    { name: "Șos. Ștefan cel Mare 12", sub: "București · Store", status: "IDLE", fte: 2.0, used: 210, cap: 640, forecast: 563, vs: -12, prep: 1.5, earned: "5.3M", target: "5.8M" },
+    { name: "Șos. Mihai Bravu 20", sub: "București · Store", status: "OPEN", fte: 2.5, used: 470, cap: 520, forecast: 561, vs: 8, prep: 1.7, earned: "12.8M", target: "14.2M" },
+    { name: "Calea Rahovei 266", sub: "Brașov · Store", status: "IDLE", fte: 1.5, used: 90, cap: 300, forecast: 210, vs: -30, prep: 1.3, earned: "3.1M", target: "3.5M" },
+    { name: "Bd. Unirii 35", sub: "Iași · Store", status: "OPEN", fte: 3.0, used: 510, cap: 600, forecast: 558, vs: -7, prep: 1.4, earned: "10.2M", target: "11.3M" }
   ],
-  regions: ["All", "Sector 1", "Sector 2", "Sector 3", "Sector 4", "Sector 5", "Sector 6"],
+  regions: ["All", "București", "Cluj-Napoca", "Iași", "Brașov", "Timișoara"],
   // [label, value, change vs the same time yesterday, direction 1 up / 0 down]
   kpisAll: [
     ["Capacity use", "82%", "+4%", 1], ["Forecast vs capacity", "+12%", "+3%", 1], ["Orders vs target", "−10%", "−2%", 1],
@@ -21,19 +21,19 @@ window.DATA = {
   ],
   // priority: high | med | low. type keys match the filter pills. Actions: Reopen / Update / Manage / Review / Add picker
   alerts: [
-    { p: "high", type: "closed", t: "Closed 7 h · limit 6 h", s: "Calea Floreasca 133 · Sector 1 · Hub", a: "Reopen" },
-    { p: "high", type: "fte", t: "Capacity is 0", s: "Șos. Colentina 410 · Sector 2 · Store", a: "Set pickers (FTE)" },
-    { p: "med", type: "prod", t: "Prep 1.9 min/item, norm 1.2", s: "Bd. Timișoara 26 · Sector 6 · Hub", a: "Manage", restricted: true },
-    { p: "med", type: "prepup", t: "Prep up 1.2 → 1.7 min/item in 2 h", s: "Șos. Mihai Bravu 20 · Sector 2 · Store", a: "Review" },
-    { p: "med", type: "fill", t: "Capacity 100% full by 10:00", s: "Șos. Pipera 45 · Sector 2 · Hub", a: "Review" },
-    { p: "med", type: "fill", t: "Capacity 95% full by 11:00", s: "Șos. Mihai Bravu 20 · Sector 2 · Store", a: "Review" },
-    { p: "med", type: "fc", t: "Forecast +19% vs capacity", s: "Calea Victoriei 200 · Sector 1 · Hub", a: "Review" },
-    { p: "med", type: "fc", t: "Forecast +19% vs capacity", s: "Bd. Iuliu Maniu 300 · Sector 6 · Store", a: "Review" },
-    { p: "med", type: "fc", t: "Forecast +29% vs capacity", s: "Șos. Pipera 45 · Sector 2 · Hub", a: "Review" },
-    { p: "med", type: "fcslot", t: "Slot forecast +20% vs capacity", s: "Bd. Timișoara 26 · Sector 6 · Hub", a: "Review" },
-    { p: "med", type: "fill", t: "Slot approaching capacity 98% · 12:00–13:00", s: "Bd. Timișoara 26 · Sector 6 · Hub", a: "Add picker" },
-    { p: "low", type: "idle", t: "Idle since 10:00, 67% unused", s: "Șos. Ștefan cel Mare 12 · Sector 2 · Store", a: "Set pickers (FTE)" },
-    { p: "low", type: "idle", t: "Idle since 10:30, 70% unused", s: "Calea Rahovei 266 · Sector 5 · Store", a: "Set pickers (FTE)" }
+    { p: "high", type: "closed", t: "Closed 7 h · limit 6 h", s: "Calea Floreasca 133 · București · Hub", a: "Reopen" },
+    { p: "high", type: "fte", t: "Capacity is 0", s: "Șos. Colentina 410 · București · Store", a: "Set pickers (FTE)" },
+    { p: "med", type: "prod", t: "Prep 1.9 min/item, norm 1.2", s: "Bd. Timișoara 26 · Timișoara · Hub", a: "Manage", restricted: true },
+    { p: "med", type: "prepup", t: "Prep up 1.2 → 1.7 min/item in 2 h", s: "Șos. Mihai Bravu 20 · București · Store", a: "Review" },
+    { p: "med", type: "fill", t: "Capacity 100% full by 10:00", s: "Șos. Pipera 45 · București · Hub", a: "Review" },
+    { p: "med", type: "fill", t: "Capacity 95% full by 11:00", s: "Șos. Mihai Bravu 20 · București · Store", a: "Review" },
+    { p: "med", type: "fc", t: "Forecast +19% vs capacity", s: "Calea Victoriei 200 · București · Hub", a: "Review" },
+    { p: "med", type: "fc", t: "Forecast +19% vs capacity", s: "Bd. Iuliu Maniu 300 · București · Store", a: "Review" },
+    { p: "med", type: "fc", t: "Forecast +29% vs capacity", s: "Șos. Pipera 45 · București · Hub", a: "Review" },
+    { p: "med", type: "fcslot", t: "Slot forecast +20% vs capacity", s: "Bd. Timișoara 26 · Timișoara · Hub", a: "Review" },
+    { p: "med", type: "fill", t: "Slot approaching capacity 98% · 12:00–13:00", s: "Bd. Timișoara 26 · Timișoara · Hub", a: "Add picker" },
+    { p: "low", type: "idle", t: "Idle since 10:00, 67% unused", s: "Șos. Ștefan cel Mare 12 · București · Store", a: "Set pickers (FTE)" },
+    { p: "low", type: "idle", t: "Idle since 10:30, 70% unused", s: "Calea Rahovei 266 · Brașov · Store", a: "Set pickers (FTE)" }
   ],
   alertTypes: [["all", "All"], ["closed", "Store closed"], ["fte", "Fulfilment capacity zero"], ["prod", "Slow preparation"], ["prepup", "Prep time rising"], ["fill", "Fast fill"], ["fc", "Day forecast"], ["fcslot", "Slot forecast"], ["idle", "Idle capacity"]],
   // Notification settings rows: [label, value, unit, priority, description, shown]
@@ -74,15 +74,16 @@ window.DATA = {
   D.rng = rng;
   D.hash = function (s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   const streets = ["Calea Dorobanților", "Bd. Decebal", "Șos. Olteniței", "Str. Lipscani", "Calea Griviței", "Bd. Basarab", "Șos. Berceni", "Str. Mihai Eminescu", "Bd. Regina Elisabeta", "Calea Călărași", "Șos. Virtuții", "Bd. Pache Protopopescu", "Str. Vitan", "Bd. Ion Mihalache", "Șos. Alexandriei", "Calea Moșilor", "Bd. Dacia", "Str. Fabrica de Glucoză", "Șos. Panduri", "Bd. Chișinău", "Str. Cernădești", "Bd. Mircea Vodă", "Șos. Giurgiului", "Str. Popa Savu", "Bd. Carol I", "Șos. Mihai Bravu", "Calea Plevnei", "Bd. Metalurgiei", "Str. Aviatorilor", "Bd. Timișoara"];
+  const RO_CITIES = ["București", "București", "Iași", "Cluj-Napoca", "Brașov", "Timișoara"];
   const fixtures = D.stores.map((s, i) => Object.assign({}, s, { id: i, region: s.sub.split(" · ")[0], kind: s.sub.split(" · ")[1] }));
   const used = new Set(fixtures.map(s => s.name));
   const R = rng(2611), out = fixtures.slice();
   while (out.length < 260) {
     const name = streets[Math.floor(R() * streets.length)] + " " + (1 + Math.floor(R() * 320));
     if (used.has(name)) continue; used.add(name);
-    const sector = 1 + Math.floor(R() * 6), kind = R() < 0.38 ? "Hub" : "Store", roll = R();
+    const city = RO_CITIES[Math.floor(R() * 6)], kind = R() < 0.38 ? "Hub" : "Store", roll = R();
     const status = roll < 0.07 ? "CLOSED" : roll < 0.2 ? "IDLE" : "OPEN";
-    const s = { id: out.length, name, region: "Sector " + sector, kind, sub: "Sector " + sector + " · " + kind, status };
+    const s = { id: out.length, name, region: city, kind, sub: city + " · " + kind, status };
     if (status === "CLOSED") { Object.assign(s, { fte: 0, cap: null, used: null, forecast: Math.round((200 + R() * 260) / 10) * 10, vs: null, prod: null }); }
     else {
       const fte = Math.round((status === "IDLE" ? 1 + R() * 1.5 : 2 + R() * 4.5) * 2) / 2;
@@ -108,24 +109,24 @@ window.DATA = {
   const PREP = { "Bd. Timișoara 26": 1.9, "Șos. Pipera 45": 1.3, "Calea Victoriei 200": 1.1, "Bd. Iuliu Maniu 300": 1.4, "Șos. Ștefan cel Mare 12": 1.5, "Șos. Mihai Bravu 20": 1.7, "Calea Rahovei 266": 1.3, "Bd. Unirii 35": 1.4 };
   out.forEach(s => { if (s.prep === undefined) s.prep = s.cap ? Math.round((1 + D.rng(D.hash(s.name))() * 0.9) * 10) / 10 : null; });
 
-  /* DEMO ONLY (not part of the design): country switcher. Swaps store names, districts and currency labels; all numbers stay identical.
+  /* DEMO ONLY (not part of the design): country switcher. Swaps store names, cities and currency labels; all numbers stay identical.
      RO is the default and leaves the data above untouched. Selected via ?c=gr|rs|ro|cz|be (persisted in localStorage). */
   const COUNTRIES = {
     ro: { label: "Romania", cur: "lei", fmt: v => v, best: "Victoriei", money: v => v + " lei" },
     gr: { label: "Greece", cur: "€", best: "Patission", money: v => v + " €",
-      regions: ["Athens Center", "Kifisia", "Glyfada", "Marousi", "Peristeri", "Piraeus"],
+      regions: ["Athens", "Thessaloniki", "Patras", "Heraklion", "Larissa"],
       fixtures: ["Leof. Alexandras 133", "Leof. Kifisias 410", "Leof. Vouliagmenis 26", "Leof. Syngrou 45", "Patission 200", "Leof. Mesogeion 300", "Ermou 12", "Leof. Athinon 20", "Peiraios 266", "Panepistimiou 35"],
       streets: ["Leof. Marathonos", "Leof. Poseidonos", "Akadimias", "Stadiou", "Solonos", "Vasilissis Sofias", "Leof. Amalias", "Tsimiski", "Egnatia", "Leof. Thivon", "Leof. Kifisou", "Iera Odos", "Patriarchou Ioakeim", "Kolokotroni", "Ippokratous", "Leof. Vasilissis Olgas", "Leof. Dimokratias", "Leof. Papagou", "Mitropoleos", "Agiou Konstantinou", "Leof. Irakleiou", "Kallidromiou", "Leof. Nikis", "Panormou", "Aiolou", "Leof. Pentelis"] },
     rs: { label: "Serbia", cur: "RSD", best: "Nemanjina", money: v => v + " RSD",
-      regions: ["Vračar", "Novi Beograd", "Zemun", "Savski Venac", "Palilula", "Zvezdara"],
+      regions: ["Belgrade", "Novi Sad", "Niš", "Kragujevac", "Subotica"],
       fixtures: ["Bulevar kralja Aleksandra 133", "Bulevar oslobođenja 410", "Knez Mihailova 26", "Bulevar Mihajla Pupina 45", "Nemanjina 200", "Bulevar despota Stefana 300", "Zemunski put 12", "Cara Dušana 20", "Takovska 266", "Terazije 35"],
       streets: ["Bulevar Zorana Đinđića", "Knez Miloša", "Resavska", "Njegoševa", "Makedonska", "Kralja Milana", "Alekse Nenadovića", "Mileševska", "Vojvode Stepe", "Pariske komune", "Ustanička", "Brankova", "Dalmatinska", "Francuska", "Kneginje Ljubice", "Jurija Gagarina", "Bulevar vojvode Mišića", "Studentski trg", "Kosovska", "Svetogorska", "Višnjička", "Cvijićeva", "Gospodar Jovanova", "Požeška", "Admirala Geprata", "Rakovička"] },
     cz: { label: "Czechia", cur: "Kč", best: "Wilsonova", money: v => v + " Kč",
-      regions: ["Praha 1", "Praha 2", "Praha 3", "Praha 4", "Praha 5", "Praha 6"],
+      regions: ["Prague", "Brno", "Ostrava", "Plzeň", "Olomouc"],
       fixtures: ["Vinohradská 133", "Evropská 410", "Václavské náměstí 26", "Na Příkopě 45", "Wilsonova 200", "Žitná 300", "Karlovo náměstí 12", "Sokolovská 20", "Politických vězňů 266", "Revoluční 35"],
       streets: ["Italská", "Korunní", "Francouzská", "Seifertova", "Budějovická", "Olšanská", "Plzeňská", "Bělehradská", "Vodičkova", "Vršovická", "Nuselská", "Dejvická", "Patočkova", "Táborská", "Anglická", "Legerova", "Jeseniova", "Kolbenova", "Českomoravská", "Argentinská", "Žižkova", "Spálená", "Kamýcká", "Voctářova", "Na Poříčí"] },
     be: { label: "Belgium", cur: "€", best: "Toison d'Or", money: v => "€" + v,
-      regions: ["Ixelles", "Schaerbeek", "Uccle", "Etterbeek", "Anderlecht", "Saint-Gilles"],
+      regions: ["Brussels", "Antwerp", "Ghent", "Liège", "Charleroi"],
       fixtures: ["Chaussée d'Ixelles 133", "Avenue Louise 410", "Boulevard Anspach 26", "Rue Neuve 45", "Avenue de la Toison d'Or 200", "Chaussée de Waterloo 300", "Rue Royale 12", "Avenue de Tervueren 20", "Rue de la Loi 266", "Boulevard Lemonnier 35"],
       streets: ["Avenue de la Couronne", "Chaussée de Charleroi", "Rue Belliard", "Avenue Brugmann", "Rue du Midi", "Chaussée de Mons", "Avenue Churchill", "Rue Haute", "Avenue Rogier", "Chaussée de Haecht", "Rue de Stassart", "Place Flagey", "Avenue de Cortenbergh", "Rue Van Eyck", "Chaussée de Louvain", "Boulevard Poincaré", "Rue Blaes", "Rue de Flandre", "Boulevard Léopold II", "Avenue Molière", "Rue Dansaert", "Chaussée de Gand", "Rue des Palais", "Avenue Slegers", "Rue Gray"] }
   };
@@ -146,7 +147,7 @@ window.DATA = {
       let name = i < 10 ? C.fixtures[i] : "";
       while (!name || taken.has(name)) name = C.streets[Math.floor(R2() * C.streets.length)] + " " + (1 + Math.floor(R2() * 320));
       taken.add(name); s.name = name;
-      const n = +s.region.replace("Sector ", ""); s.region = C.regions[n - 1]; s.sub = s.region + " · " + s.kind;
+      s.region = C.regions[Math.max(0, ["București", "Iași", "Cluj-Napoca", "Brașov", "Timișoara"].indexOf(s.region))]; s.sub = s.region + " · " + s.kind;
     });
     D.regions = ["All"].concat(C.regions);
     D.alerts.forEach(a => {
