@@ -119,7 +119,7 @@
   // when its capacity use is above 100% minus the threshold (above 80% for 20%), even if it is not full. Closed stores are Closed in every slot.
   const prot = () => +S.app.prot;
   const mkLimit = () => 100 - prot();
-  const slotClosed = s => !s.cap || (s.cap - s.av) / s.cap * 100 > mkLimit();
+  const useOf = s => s.used ?? s.cap - s.av, slotClosed = s => !s.cap || useOf(s) / s.cap * 100 > mkLimit();
   // All stores: N = number of the store's own slots (Delivery, today) whose use is above 100% - threshold, so the badge and the store page agree.
   // The Figma fixtures get slot capacities/use chosen so that the rule gives the counts shown in Figma (FIXN, 6 slots per day).
   const slotCache = {};
@@ -257,15 +257,21 @@
     const half = fixture && S.half, slots = half ? HALF.map(h => ({ r: h.r, cap: h.c, com: h.m, av: h.a, fc: h.fc, res: h.c - h.m - h.a })) : fixture ? D.timisoara.slots.map(s => Object.assign({}, s, { res: s.cap - s.com - s.av })) : genSlots(st, day, collect, R);
     if (!collect && st.cap && !half) reconcile(id, slots, si => shiftToday(id, si), fixture);
     if (collect && id === 2 && day === 0) fitTotals(slots, { cap: 480, fc: 490, com: 349 }); // Figma "R2 · Collect · Store detail" figures
-    const FF = half ? HALF.map(h => h.f) : fixture ? [70, 60, 45, 55, 60, 80] : null, ek = (collect ? "c" : "") + id + ":";
+    const LIM = fixture && !half ? [80, 70, 60, 65, 80, 80] : null, ek = (collect ? "c" : "") + id + ":";
+    // Fulfilment capacity (cap) is the basis of every figure; an override changes it (0 closes the slot)
     slots.forEach((s, i) => {
-      s.max = DEL_MAX; s.f = FF ? FF[i] : Math.round(s.cap * .78);
-      const raw = String(S.dp[ek + i] ?? "").trim(); if (!s.cap || raw === "" || isNaN(+raw)) return;
+      s.max = DEL_MAX;
+      const raw = String(S.fp[ek + i] ?? "").trim(); if (!s.cap || raw === "" || isNaN(+raw)) return;
       const v = Math.min(DEL_MAX, Math.max(0, Math.floor(+raw)));
       if (v === 0) Object.assign(s, { cap: 0, com: 0, res: 0, av: 0, locked: true, internal: undefined, market: undefined });
       else if (v !== s.cap) { s.cap = v; s.com = Math.min(s.com, v); s.res = Math.min(s.res, v - s.com); s.av = v - s.com - s.res; s.internal = undefined; s.market = undefined; }
     });
-    slots.forEach((s, i) => { const fo = String(S.fp[ek + i] ?? "").trim(); if (fo !== "" && !isNaN(+fo)) s.f = +fo; s.f = Math.min(s.f, s.cap); });
+    // Delivery limit: never above fulfilment capacity; default ~90% of it (rounded down to 5), not below used orders (rounded up to 5)
+    slots.forEach((s, i) => {
+      const used = s.com + s.res, up5 = x => Math.ceil(x / 5) * 5, lo = x => Math.floor(x / 5) * 5, lo5 = LIM ? LIM[i] : Math.max(lo(s.cap * .9), up5(used));
+      const dr = String(S.dp[ek + i] ?? "").trim(), ov = dr !== "" && !isNaN(+dr) ? Math.max(0, Math.floor(+dr)) : null;
+      s.used = used; s.lim = s.cap ? Math.min(s.cap, ov !== null ? ov : lo5) : 0; s.av = Math.max(0, s.lim - used);
+    });
     slots.forEach(s => { if (!s.internal) breakdown(s, collect, R, day); });
     const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT + sum(slots, "res"), capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
@@ -390,16 +396,17 @@
     modalOpener = null;
   }
   $modal.addEventListener("click", ev => { if (capCfg) { const b = ev.target.closest("[data-m]"); if (b) closeCapEdit(b.dataset.m === "save"); else if (ev.target.classList.contains("modal-scrim")) closeCapEdit(false); return; } const b = ev.target.closest("[data-m]"); if (b) closeModal(b.dataset.m === "apply"); else if (ev.target.classList.contains("modal-scrim")) closeModal(false); });
-  // Edit capacity modal (Delivery / Fulfilment) with reason; Fulfilment max = the slot's Delivery value, Delivery max = DEL_MAX
+  // Edit modal (Delivery/Collect limit, Fulfilment capacity) with reason; limit max = the slot's Fulfilment capacity, Fulfilment max = DEL_MAX placeholder
   let capCfg = null;
+  const capName = (kind, collect) => kind === "dp" ? (collect ? "Collect" : "Delivery") + " limit" : "Fulfilment capacity";
   function openCapEdit(m, i, kind) {
-    const s = m.slots[i], dp = kind === "dp", max = dp ? DEL_MAX : s.cap;
-    capCfg = { id: m.id, i, kind, max, key: (m.collect ? "c" : "") + m.id + ":" + i, range: range(s.r), v: String(dp ? s.cap : s.f), reason: "" };
+    const s = m.slots[i], dp = kind === "dp", max = dp ? s.cap : DEL_MAX;
+    capCfg = { id: m.id, i, kind, max, key: (m.collect ? "c" : "") + m.id + ":" + i, range: range(s.r), collect: m.collect, v: String(dp ? s.lim : s.cap), reason: "" };
     modalCfg = { capEdit: true }; modalOpener = document.activeElement; renderCapEdit(); $modal.querySelector("#ce-v").focus(); $modal.querySelector("#ce-v").select();
   }
-  function capState() { const c = capCfg, raw = c.v.trim(), n = +raw, bad = raw === "" ? "Enter a number" : isNaN(n) || !Number.isInteger(n) || n < 0 ? "Enter a whole number" : n > c.max ? `Max ${c.max}` + (c.kind === "fp" ? " (Delivery capacity)" : "") : ""; return { bad, ok: !bad && c.reason !== "" }; }
+  function capState() { const c = capCfg, raw = c.v.trim(), n = +raw, bad = raw === "" ? "Enter a number" : isNaN(n) || !Number.isInteger(n) || n < 0 ? "Enter a whole number" : n > c.max ? `Max ${c.max}` + (c.kind === "dp" ? " (Fulfilment capacity)" : "") : ""; return { bad, ok: !bad && c.reason !== "" }; }
   function renderCapEdit() {
-    const c = capCfg, { bad, ok } = capState(), title = (c.kind === "dp" ? "Delivery" : "Fulfilment") + " capacity";
+    const c = capCfg, { bad, ok } = capState(), title = capName(c.kind, c.collect);
     $modal.innerHTML = `<div class="modal-scrim"></div><div class="modal cap-edit" role="dialog" aria-modal="true" aria-labelledby="m-t" tabindex="-1"><div class="ce-h"><h2 id="m-t">Edit ${title}</h2><button type="button" class="ce-x" data-m="cancel" aria-label="Close">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 20)}</button></div>
       <p class="ce-s">Time slot ${c.range}.</p><label class="ce-l" for="ce-v">Orders</label>
       <div class="ce-row"><input class="input num${bad ? " err" : ""}" id="ce-v" type="number" min="0" max="${c.max}" step="1" value="${c.v}" data-ce="v" aria-describedby="ce-max${bad ? " ce-e" : ""}"${bad ? ' aria-invalid="true"' : ""}><span class="dp-h" id="ce-max">max ${c.max}</span></div>${bad ? `<span class="err-msg" id="ce-e" role="alert">${bad}</span>` : ""}
@@ -410,7 +417,7 @@
   $modal.addEventListener("change", ev => { if (capCfg && ev.target.dataset.ce === "r") { capCfg.reason = ev.target.value; renderCapEdit(); $modal.querySelector("#ce-r").focus(); } });
   function closeCapEdit(save) {
     const c = capCfg; if (save && (!c || !capState().ok)) return; capCfg = null; modalCfg = null; $modal.innerHTML = "";
-    if (save) { (c.kind === "dp" ? S.dp : S.fp)[c.key] = String(+c.v.trim()); render(); toast(`${c.kind === "dp" ? "Delivery" : "Fulfilment"} capacity saved`); }
+    if (save) { (c.kind === "dp" ? S.dp : S.fp)[c.key] = String(+c.v.trim()); render(); toast(`${capName(c.kind, c.collect)} saved`); }
     else if (modalOpener && document.contains(modalOpener)) { try { modalOpener.focus(); } catch (e) {} }
     modalOpener = null;
   }
@@ -547,8 +554,8 @@
   const pctS = (a, b) => { const q = (a - b) * 100 / b, p = Math.sign(q) * Math.round(Math.abs(q)); return (p > 0 ? "+" : p < 0 ? "\u2212" : "") + Math.abs(p) + "%"; };
   const fcNote = s => { const d = pctS(s.fc, s.cap), over = s.fc > s.cap; return `<span class="sub${over ? " over" : ""}">${d} ${over ? "extra" : "capacity"}</span>`; };
   function storeTable(m, variant) {
-    const id = m.id, noMk = noMkView || m.collect, ncol = noMk ? 7 : 8, val = (s, i, kind) => !s.cap && !s.locked ? "0" : `<button type="button" class="timeslot val" data-act="edit-cap" data-kind="${kind}" data-i="${i}" aria-haspopup="dialog" aria-label="${kind === "dp" ? "Delivery" : "Fulfilment"} capacity ${kind === "dp" ? s.cap : s.f}, ${s.r}. Edit">${kind === "dp" ? s.cap : s.f}</button>`, slotRow = (s, i) => {
-      const used = s.cap - s.av, p = pct(used, s.cap);
+    const id = m.id, noMk = noMkView || m.collect, ncol = noMk ? 7 : 8, val = (s, i, kind) => !s.cap && !s.locked ? "0" : `<button type="button" class="timeslot val" data-act="edit-cap" data-kind="${kind}" data-i="${i}" aria-haspopup="dialog" aria-label="${capName(kind, m.collect)} ${kind === "dp" ? s.lim : s.cap}, ${s.r}. Edit">${kind === "dp" ? s.lim : s.cap}</button>`, slotRow = (s, i) => {
+      const used = s.used ?? s.cap - s.av, p = pct(used, s.cap);
       return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td>${noMk ? "" : `<td>${mkCell(s, m.collect)}</td>`}<td>${s.cap ? `<span class="ofc">${s.fc}${fcNote(s)}</span>` : "—"}</td><td>${val(s, i, "fp")}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.com}</td><td>${s.av}</td><td>${val(s, i, "dp")}</td></tr>`;
     };
     let rows = "";
@@ -559,7 +566,7 @@
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
     return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${noMkView && !m.collect ? `<div class="nomk-alert" role="status">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}<span>This store does not work with marketplaces.</span></div>` : ""}${mkRow}
-      <div class="tscroll"><table class="t-slots">${noMk ? `<colgroup>${[13.2, 14.4, 16.6, 18.6, 11.6, 10.4, 15.2].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : `<colgroup>${[12, 11, 11, 14, 14, 12, 12, 14].map(w => `<col style="width:${w}%">`).join("")}</colgroup>`}<thead><tr><th>Time slot</th>${noMk ? "" : "<th>Marketplaces</th>"}<th>Orders<br>forecast</th><th>Fulfilment capacity</th><th>Capacity use</th><th>Committed<br>orders</th><th>Available<br>orders</th><th class="th-tip" tabindex="0" aria-describedby="dc-tip">Delivery capacity<span class="tip" role="tooltip" id="dc-tip">Click a value to edit</span></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tscroll"><table class="t-slots">${noMk ? `<colgroup>${[13.2, 14.4, 16.6, 18.6, 11.6, 10.4, 15.2].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : `<colgroup>${[12, 11, 11, 14, 14, 12, 12, 14].map(w => `<col style="width:${w}%">`).join("")}</colgroup>`}<thead><tr><th>Time slot</th>${noMk ? "" : "<th>Marketplaces</th>"}<th>Orders<br>forecast</th><th>Fulfilment capacity</th><th>Capacity use</th><th>Committed<br>orders</th><th>Available<br>orders</th><th class="th-tip" tabindex="0" aria-describedby="dc-tip">${m.collect ? "Collect" : "Delivery"} limit<span class="tip" role="tooltip" id="dc-tip">Click a value to edit</span></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
@@ -708,7 +715,7 @@
     const tabs = [["Capacity", "Capacity"], ["Resources", "Resources"], ["Orders", `Orders (${s.com})`]];
     const noMk = !!P.noMk || NOMK.includes(P.id), ownO = noMk ? Object.assign({}, s.internal, { [Object.keys(s.internal)[0] || "Same day"]: (s.internal[Object.keys(s.internal)[0]] || 0) + total(s.market) }) : s.internal, mkO = noMk ? {} : s.market;
     const intT = total(ownO), mkT = total(mkO), tot = Math.max(1, intT + mkT), ip = Math.round(intT / tot * 100), mp = collect || !mkT ? 0 : 100 - ip;
-    const util = pct(s.cap - s.av, s.cap);
+    const util = pct(s.used ?? s.cap - s.av, s.cap);
     // Orders forecast on service level: one service at a time (Delivery / Collect), same figures as the slot's forecast
     const fcService = (s) => {
       if (collect) return "";

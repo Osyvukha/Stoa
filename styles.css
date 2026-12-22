@@ -1125,3 +1125,12 @@ table.stores.st2 thead th, table.stores.st2 thead th .th-sort { white-space: now
 .col { gap: 2px; } .col i { width: 22px; }
 .col::before { width: 88px; margin-left: -44px; }
 .x-labels span { white-space: nowrap; }
+
+/* Notification cards: fixed 328x58, gap 12, padding 10/12 (Figma 401:10256, 658:20176, 400:12341); full width on mobile */
+.att-list { grid-template-columns: repeat(auto-fill, 328px); gap: 12px; }
+.att-list .alert-row, .card .empty.ok { box-sizing: border-box; width: 328px; height: 58px; padding: 10px 12px; gap: 12px; overflow: hidden; }
+.card .empty.ok { display: flex; align-items: center; margin: 12px 0 0; background: var(--bg); border-radius: var(--radius); }
+@media (max-width: 720px) {
+  .att-list { grid-template-columns: 1fr; }
+  .att-list .alert-row, .card .empty.ok { width: 100%; }
+}
