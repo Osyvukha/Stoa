@@ -1133,3 +1133,6 @@ table.stores.st2 thead th, table.stores.st2 thead th .th-sort { white-space: now
   .att-list { grid-template-columns: 1fr; }
   .att-list .alert-row, .card .empty.ok { width: 100%; }
 }
+
+/* single-line slot-table header */
+.card.sd table.t-slots th, table.t-slots thead th { white-space: nowrap; line-height: 20px; height: 40px; }
