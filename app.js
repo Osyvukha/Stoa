@@ -254,10 +254,9 @@
     const st = ALL[id], day = S.day, collect = S.service === "Collect";
     const fixture = id === 2 && day === 0 && !collect;
     const R = D.rng(D.hash(id + "|" + day + "|" + S.service));
-    const half = fixture && S.half, slots = half ? HALF.map(h => ({ r: h.r, cap: h.c, com: h.m, av: h.a, fc: h.fc, res: h.c - h.m - h.a })) : fixture ? D.timisoara.slots.map(s => Object.assign({}, s, { res: s.cap - s.com - s.av })) : genSlots(st, day, collect, R);
+    const half = fixture && S.half, slots = half ? HALF.map(h => ({ r: h.r, cap: h.c, com: h.m, av: h.a, fc: h.fc, res: h.c - h.m - h.a })) : fixture ? D.timisoara.slots.map(s => Object.assign({}, s, { res: s.cap - s.com - s.av })) : collect && id === 2 && day === 0 ? D.timisoara.slots.map(s => Object.assign({}, s, { res: 0, internal: undefined, market: undefined })) : genSlots(st, day, collect, R);
     if (!collect && st.cap && !half) reconcile(id, slots, si => shiftToday(id, si), fixture);
-    if (collect && id === 2 && day === 0) fitTotals(slots, { cap: 480, fc: 490, com: 349 }); // Figma "R2 · Collect · Store detail" figures
-    const LIM = fixture && !half ? [80, 70, 60, 65, 80, 80] : null, ek = (collect ? "c" : "") + id + ":";
+    const LIM = fixture && !half ? [80, 70, 60, 65, 80, 80] : fixture && half && !collect ? [40, 40, 35, 35, 30, 30, 30, 30, 40, 40, 45, 45, 45, 40, 35, 35, 30, 30, 25, 25] : null, ek = (collect ? "c" : "") + id + ":";
     // Fulfilment capacity (cap) is the basis of every figure; an override changes it (0 closes the slot)
     slots.forEach((s, i) => {
       s.max = DEL_MAX;
@@ -268,28 +267,28 @@
     });
     // Delivery limit: never above fulfilment capacity; default ~90% of it (rounded down to 5), not below used orders (rounded up to 5)
     slots.forEach((s, i) => {
-      const used = s.com + s.res, up5 = x => Math.ceil(x / 5) * 5, lo = x => Math.floor(x / 5) * 5, lo5 = LIM ? LIM[i] : Math.max(lo(s.cap * .9), up5(used));
+      const used = s.com, up5 = x => Math.ceil(x / 5) * 5, lo = x => Math.floor(x / 5) * 5, lo5 = LIM ? LIM[i] : Math.max(lo(s.cap * .9), up5(used));
       const dr = String(S.dp[ek + i] ?? "").trim(), ov = dr !== "" && !isNaN(+dr) ? Math.max(0, Math.floor(+dr)) : null;
-      s.used = used; s.lim = s.cap ? Math.min(s.cap, ov !== null ? ov : lo5) : 0; s.av = Math.max(0, s.lim - used);
+      s.used = used; s.lim = collect ? s.cap : s.cap ? Math.min(s.cap, ov !== null ? ov : lo5) : 0; s.av = Math.max(0, s.lim - used);
     });
     slots.forEach(s => { if (!s.internal) breakdown(s, collect, R, day); });
-    const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT + sum(slots, "res"), capT);
+    const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT, capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
     let kpis;
-    if (fixture) kpis = [["Productivity, picks/h", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast over capacity", "\u22122%", "+1%", 1], ordCard(ordersOf(st, fcT)[0], fcT)];
-    else if (closed) kpis = [["Productivity, picks/h", "—", "", 1], ["Items to prepare", "—", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast over capacity", "—", "", 1], ["Orders vs target", "—", "", 1]];
+    if (fixture) kpis = [["Picks per hour", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast/capacity", "\u22122%", "+1%", 1], ordCard(ordersOf(st, fcT)[0], fcT)];
+    else if (closed) kpis = [["Picks per hour", "—", "", 1], ["Items to prepare", "—", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast/capacity", "—", "", 1], ["Orders vs target", "—", "", 1]];
     else {
       const pick = Math.max(1, Math.round(st.fte * 1.55 * (collect ? .4 : 1))), vsF = capT ? Math.round((fcT / capT - 1) * 100) : 0, [ek, tk] = ordersOf(st, fcT);
-      kpis = [["Productivity, picks/h", String(36 + (D.hash(id) % 15)), "+" + d(), 1], ["Items to prepare", String(Math.round(comT * 1.11)), "+" + d() + "%", 1], ["Prep time, min/item", st.prep.toFixed(1), "+0." + d(), 1],
-        ["Capacity use", util + "%", "+" + d() + "%", 1], ["Forecast over capacity", signed(vsF) + "%", "+" + d() + "%", 1], ordCard(ek, tk)];
+      kpis = [["Picks per hour", String(36 + (D.hash(id) % 15)), "+" + d(), 1], ["Items to prepare", String(Math.round(comT * 1.11)), "+" + d() + "%", 1], ["Prep time, min/item", st.prep.toFixed(1), "+0." + d(), 1],
+        ["Capacity use", util + "%", "+" + d() + "%", 1], ["Forecast/capacity", signed(vsF) + "%", "+" + d() + "%", 1], ordCard(ek, tk)];
     }
     kpis = [3, 4, 0, 1, 2, 5].map(i => kpis[i]); // Capacity use, Forecast over capacity, then the rest
     return { id, st, slots, fixture, closed, collect, capT, fcT, comT, comPct: pct(comT, capT), kpis };
   }
   function storeAlerts(m) {
     const st = m.st;
-    if (m.fixture && S.half) return { count: 3, list: [{ p: "med", t: "Prep 1.9 min/item, norm 1.2", s: "", a: "Review" }, { p: "med", t: "Forecast +20% vs capacity", s: "11:00–11:30 · +7 orders", a: "Review" }, { p: "med", t: "Slot closed at capacity", s: "10:00–10:30 · 100% full", a: "Add picker" }] };
-    if (m.fixture) return { count: 3, list: [{ p: "med", t: "Prep 1.9 min/item, norm 1.2", s: "", a: "Review" }, { p: "med", t: "Forecast +8% vs capacity", s: "09:00–10:00 · +6 orders", a: "Review" }, { p: "med", t: "Slot closed at capacity", s: "12:00–13:00 · 98% full", a: "Add picker" }] };
+    if (m.fixture && S.half) return { count: 3, list: [{ p: "med", t: "Prep 1.9 min/item, norm 1.2", s: "", a: "Review" }, { p: "med", t: "Forecast +20% vs capacity", s: "11:00–11:30 · +7 orders", a: "Review" }, { p: "med", t: "Slot approaching capacity", s: "12:00–12:30 · 90% full", a: "Add picker" }] };
+    if (m.fixture) return { count: 3, list: [{ p: "med", t: "Prep 1.9 min/item, norm 1.2", s: "", a: "Review" }, { p: "med", t: "Forecast +8% vs capacity", s: "09:00–10:00 · +6 orders", a: "Review" }, { p: "med", t: "Slot approaching capacity", s: "12:00–13:00 · 90% full", a: "Add picker" }] };
     let list = activeAlerts().filter(a => a.s.split(" · ")[0] === st.name).map(a => ({ p: a.p, t: a.t, s: "", a: a.a }));
     if (st.status === "CLOSED" && !st.cap) list = [{ p: "high", t: "Capacity is 0", s: "", a: "Reopen" }];
     if (!list.length) {
@@ -330,6 +329,10 @@
     const sl = baseSlots(st), cap = sum(sl, "cap"), used = sum(sl, "com") + sum(sl, "res"), forecast = sum(sl, "fc");
     ORIG[st.id] = { id: st.id, cap: st.cap, used: st.used, forecast: st.forecast, vs: st.vs };
     Object.assign(st, { cap, used, forecast, vs: Math.round((forecast / cap - 1) * 100) });
+  });
+  // All stores figures as in Figma 296:8416 (committed orders / fulfilment capacity / forecast); the generator above only fills the other views
+  [[2, 349, 480, 472], [3, 690, 760, 980], [4, 690, 700, 833], [5, 700, 720, 857], [6, 210, 640, 563], [7, 470, 520, 561], [8, 90, 300, 210], [9, 510, 600, 558]].forEach(([id, used, cap, forecast]) => {
+    const st = ALL[id]; if (st && st.cap) Object.assign(st, { used, cap, forecast, vs: Math.round((forecast / cap - 1) * 100) });
   });
   const LISTU = 82, LISTV = 12; // account-level KPIs as in Figma (Capacity use 82%, Forecast vs capacity +12%)
   const validFte = v => { v = String(v).trim().replace(",", "."); if (v === "" || isNaN(+v) || +v < 0 || +v > 30) return false; return Math.abs(+v * 2 - Math.round(+v * 2)) < 1e-9; };
@@ -426,9 +429,9 @@
 
   // ---------- shell ----------
   // Which direction is good for each KPI: 1 = up is good, -1 = up is bad, 0 = no judgement (neutral colour)
-  const kpiGood = n => /^Orders vs target|^Available (FTE|pickers)|^Productivity|^Best store/.test(n) ? 1 : /^Prep time/.test(n) ? -1 : 0;
+  const kpiGood = n => /^Orders vs target|^Available (FTE|pickers)|^Picks per hour|^Best store/.test(n) ? 1 : /^Prep time/.test(n) ? -1 : 0;
   const delta = k => { if (!k[2]) return ""; if (k[3] === 2) return `<span class="neutral">${k[2]}</span>`;
-    const neg = /^[−-]/.test(k[2]), fc = k[0] === "Forecast over capacity", over = fc && parseFloat(String(k[1]).replace("−", "-")) > 0, g = kpiGood(k[0]);
+    const neg = /^[−-]/.test(k[2]), fc = k[0] === "Forecast/capacity", over = fc && parseFloat(String(k[1]).replace("−", "-")) > 0, g = kpiGood(k[0]);
     const cls = fc ? (over ? "down" : "flat") : g === 0 ? "flat" : (neg === (g < 0)) ? "up" : "down"; // green only when the change is good, red only when it is bad
     const base = S.day ? "the same weekday last week" : "the same time yesterday";
     return `<span class="${cls}" title="Change against ${base}">${neg ? I.tDown : I.tUp} ${k[2]}<span class="sr"> against ${base}</span></span>`; };
@@ -506,14 +509,14 @@
       <td>${s.forecast}<span class="sub ${s.vs > 0 ? "warn" : ""}">${s.vs === null ? "No capacity" : `${signed(s.vs)}% capacity`}</span></td>
       <td class="${s.prep && s.prep >= th ? "pos" : ""}">${s.prep ? s.prep.toFixed(1) : "—"}</td><td>${s.cap ? ordersOf(s).join(" / ") : "—"}</td></tr>`;
     }).join("");
-    const cols = withMk ? [186, 150, 180, 160, 151, 160] : [240, 190, 165, 151, 160];
+    const cols = withMk ? [199, 148, 198, 149, 138, 168] : [240, 198, 149, 138, 168];
     const colg = `<colgroup>${cols.map(w => `<col style="width:${(w * 100 / cols.reduce((a, b) => a + b, 0)).toFixed(2)}%">`).join("")}</colgroup>`;
     const nc = cols.length;
     const empty = shown.length === 0 ? `<tr><td colspan="${nc}" class="empty" style="text-align:center;padding:32px">No stores match the filters</td></tr>` : "";
     const pg = pageItems(S.page, pages).map(n => n === "…" ? "…" : `<button class="pg ${S.page === n ? "on" : ""}" data-act="page" data-n="${n}" ${S.page === n ? 'aria-current="page"' : ""}>${n}</button>`).join(" ");
     const df = DAYF[S.day], uBase = Math.min(99, Math.round(LISTU * df * (S.service === "Collect" ? .85 : 1)));
     const dd = (i, f) => { if (!S.day) return D.kpisAll[i][2]; const h = D.hash("kpi" + S.day + i), n = (h % 9) - 3 || 1; return f ? signed(n * .5) : signed(n) + "%"; }; // other days: change against the same weekday last week
-    const kp = [["Capacity use", uBase + "%", dd(0), 1], ["Forecast over capacity", signed(LISTV + Math.round((df - 1) * 80)) + "%", dd(1), 1], ["Orders vs target", signed(-10 + Math.round((df - 1) * 40)) + "%", dd(2), 1], [D.kpisAll[4][0], Math.round(751 * df) + " orders", dd(4), 1]];
+    const kp = [["Capacity use", uBase + "%", dd(0), 1], ["Forecast/capacity", signed(LISTV + Math.round((df - 1) * 80)) + "%", dd(1), 1], ["Orders vs target", signed(-10 + Math.round((df - 1) * 40)) + "%", dd(2), 1], [D.kpisAll[4][0], Math.round(751 * df) + " orders", dd(4), 1]];
     const oa = openAllCount(), heading = `<h5 id="st-h">Stores (${ALL.length})</h5>`
       + (v === "o4" ? `<span class="hd-note">Marketplaces open: ${oa} / ${ALL.length}</span>` : "")
       + (v === "o2" ? `<span class="hd-note">Stores open on</span><span class="chip-o">Glovo 240</span><span class="chip-o">Wolt 228</span><span class="chip-o">Bolt 219</span>` : "");
@@ -554,9 +557,9 @@
   const pctS = (a, b) => { const q = (a - b) * 100 / b, p = Math.sign(q) * Math.round(Math.abs(q)); return (p > 0 ? "+" : p < 0 ? "\u2212" : "") + Math.abs(p) + "%"; };
   const fcNote = s => { const d = pctS(s.fc, s.cap), over = s.fc > s.cap; return `<span class="sub${over ? " over" : ""}">${d} ${over ? "extra" : "capacity"}</span>`; };
   function storeTable(m, variant) {
-    const id = m.id, noMk = noMkView || m.collect, ncol = noMk ? 7 : 8, val = (s, i, kind) => !s.cap && !s.locked ? "0" : `<button type="button" class="timeslot val" data-act="edit-cap" data-kind="${kind}" data-i="${i}" aria-haspopup="dialog" aria-label="${capName(kind, m.collect)} ${kind === "dp" ? s.lim : s.cap}, ${s.r}. Edit">${kind === "dp" ? s.lim : s.cap}</button>`, slotRow = (s, i) => {
+    const id = m.id, noMk = noMkView || m.collect, ncol = (noMk ? 7 : 8) - (m.collect ? 1 : 0), val = (s, i, kind) => !s.cap && !s.locked ? "0" : `<button type="button" class="timeslot val" data-act="edit-cap" data-kind="${kind}" data-i="${i}" aria-haspopup="dialog" aria-label="${capName(kind, m.collect)} ${kind === "dp" ? s.lim : s.cap}, ${s.r}. Edit">${kind === "dp" ? s.lim : s.cap}</button>`, slotRow = (s, i) => {
       const used = s.used ?? s.cap - s.av, p = pct(used, s.cap);
-      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td>${noMk ? "" : `<td>${mkCell(s, m.collect)}</td>`}<td>${s.cap ? `<span class="ofc">${s.fc}${fcNote(s)}</span>` : "—"}</td><td>${val(s, i, "fp")}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.com}</td><td>${s.av}</td><td>${val(s, i, "dp")}</td></tr>`;
+      return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td>${noMk ? "" : `<td>${mkCell(s, m.collect)}</td>`}<td>${s.cap ? `<span class="ofc">${s.fc}${fcNote(s)}</span>` : "—"}</td><td>${val(s, i, "fp")}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.com}</td><td>${s.av}</td>${m.collect ? "" : `<td>${val(s, i, "dp")}</td>`}</tr>`;
     };
     let rows = "";
     shiftsOf(m).forEach((g, si) => {
@@ -566,7 +569,7 @@
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
     return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${noMkView && !m.collect ? `<div class="nomk-alert" role="status">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}<span>This store does not work with marketplaces.</span></div>` : ""}${mkRow}
-      <div class="tscroll"><table class="t-slots">${noMk ? `<colgroup>${[13.2, 14.4, 16.6, 18.6, 11.6, 10.4, 15.2].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : `<colgroup>${[12, 11, 11, 14, 14, 12, 12, 14].map(w => `<col style="width:${w}%">`).join("")}</colgroup>`}<thead><tr><th>Time slot</th>${noMk ? "" : "<th>Marketplaces</th>"}<th>Orders<br>forecast</th><th>Fulfilment capacity</th><th>Capacity use</th><th>Committed<br>orders</th><th>Available<br>orders</th><th class="th-tip" tabindex="0" aria-describedby="dc-tip">${m.collect ? "Collect" : "Delivery"} limit<span class="tip" role="tooltip" id="dc-tip">Click a value to edit</span></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tscroll"><table class="t-slots">${m.collect ? `<colgroup>${[15, 17, 19, 21, 14, 14].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : noMk ? `<colgroup>${[13.2, 14.4, 16.6, 18.6, 11.6, 10.4, 15.2].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : `<colgroup>${[12, 11, 11, 14, 14, 12, 12, 14].map(w => `<col style="width:${w}%">`).join("")}</colgroup>`}<thead><tr><th>Time slot</th>${noMk ? "" : "<th>Marketplaces</th>"}<th>Orders<br>forecast</th><th>Fulfilment capacity</th><th>Capacity use</th><th>Committed<br>orders</th><th>Available<br>orders</th>${m.collect ? "" : `<th class="th-tip" tabindex="0" aria-describedby="dc-tip">Delivery limit<span class="tip" role="tooltip" id="dc-tip">Click a value to edit</span></th>`}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
@@ -815,7 +818,7 @@
   // ---------- events ----------
   const push = () => { S.stack.push(route()); };
   const focusOn = () => S.focus && curP && curP.page !== "all" && curP.id === S.focus.id ? S.focus : null;
-  const focusCard = ty => ({ prod: "Prep time", prepup: "Prep time", fc: "Forecast over capacity", fcslot: "Forecast over capacity", fill: "Capacity use", idle: "Capacity use" })[ty];
+  const focusCard = ty => ({ prod: "Prep time", prepup: "Prep time", fc: "Forecast/capacity", fcslot: "Forecast/capacity", fill: "Capacity use", idle: "Capacity use" })[ty];
   const kpiHl = name => { const f = focusOn(); return f && name.startsWith(focusCard(f.ty) || "\u0000") ? " hl" : ""; };
   function alertAction(a, id, ty, tt) {
     if (a === "Reopen") {

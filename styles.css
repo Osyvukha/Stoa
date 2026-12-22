@@ -1,6 +1,6 @@
 /* Stoa prototype · all tokens live here. Switch brand/primary in :root. */
 :root {
-  --teal-light: #f2f9f6; /* Figma teal/light, KPI StatCard fill */
+  --teal-light: #f6fbf9; /* Figma teal/light, KPI StatCard fill */
   --badge-neutral-bg: #e9ecef;  /* count badges (Figma gray/2) */
   --badge-neutral-fg: #11181c;
   --internal: #0b7285;      /* Internal orders (Figma cyan/9, white text 5.59:1) */
@@ -10,17 +10,17 @@
   --primary: #007a13;        /* DS primary green: outline buttons, links accents */
   --text: #11181c;
   --dimmed: #626b73;
-  --border: #d0d4d9;
-  --bg: #f8f9fa;
+  --border: #e8ebed;
+  --bg: #f7f8f9;
   --white: #fff;
   --forecast: #b2eebb;
   --green-bg: #e5f6de; --green-fg: #008000;
-  --orange-bg: #fdf1c7; --orange-fg: #b34700;
+  --orange-bg: #fdf1c7; --orange-fg: #c65200;
   --red-bg: #ffe0d6; --red-fg: #9f0e07; --red: #c23b29;
   --sp-xs: 10px; --sp-sm: 12px; --sp-md: 16px; --sp-lg: 20px; --sp-xl: 32px;
   --radius: 8px; --radius-sm: 4px;
   --font-head: "Euclid Flex", "Inter", system-ui, sans-serif;
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Roboto", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -1041,15 +1041,11 @@ table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 55px; }
 .toast .t-msg { flex: 1; min-width: 0; }
 .toast-act { color: var(--brand) !important; font-weight: 500 !important; }
 
-/* stores list: last column (Orders / target) is right-aligned, closer to the table edge */
-table.st2 th:last-child, table.st2 td:last-child { text-align: right; padding-right: 18px; }
-table.st2 th:last-child .th-sort { justify-content: flex-end; white-space: nowrap; text-align: right; }
+/* stores list: all columns left-aligned, widths and 10px cell padding as in Figma */
+table.st2 th:last-child, table.st2 td:last-child { text-align: left; }
 table.stores.st2 { table-layout: auto; }
-table.stores.st2 col { width: auto !important; }
-table.stores.st2 col:first-child { width: 26% !important; }
-table.stores.st2 th, table.stores.st2 td { padding-left: 12px; padding-right: 12px; }
+table.stores.st2 th, table.stores.st2 td { padding-left: 10px; padding-right: 10px; }
 table.stores.st2 th:first-child, table.stores.st2 td:first-child { padding-left: 18px; }
-table.stores.st2 th:last-child, table.stores.st2 td:last-child { padding-right: 18px; }
 
 .si-be { margin: 0 0 20px; align-items: flex-start; } .si-be .al-msg { align-items: flex-start; } .si-be b { display: block; } .si-be .si-be-s { display: block; font-size: 14px; line-height: 20px; }
 .si-card .input.err { border-color: #da150b; }
@@ -1127,9 +1123,11 @@ table.stores.st2 thead th, table.stores.st2 thead th .th-sort { white-space: now
 .x-labels span { white-space: nowrap; }
 
 /* Notification cards: fixed 328x58, gap 12, padding 10/12 (Figma 401:10256, 658:20176, 400:12341); full width on mobile */
-.att-list { grid-template-columns: repeat(auto-fill, 328px); gap: 12px; }
-.att-list .alert-row, .card .empty.ok { box-sizing: border-box; width: 328px; height: 58px; padding: 10px 12px; gap: 12px; overflow: hidden; }
-.card .empty.ok { display: flex; align-items: center; margin: 12px 0 0; background: var(--bg); border-radius: var(--radius); }
+.att-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.att-list .alert-row { background: var(--teal-light); border-radius: 8px; }
+.att-list .alert-row .txt b { font-weight: 600; color: #11181c; }
+.att-list .alert-row, .card .empty.ok { box-sizing: border-box; width: auto; height: 58px; padding: 10px 12px; gap: 12px; overflow: hidden; }
+.card .empty.ok { display: flex; align-items: center; margin: 12px 0 0; background: var(--teal-light); border-radius: 8px; }
 @media (max-width: 720px) {
   .att-list { grid-template-columns: 1fr; }
   .att-list .alert-row, .card .empty.ok { width: 100%; }

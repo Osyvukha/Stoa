@@ -13,7 +13,7 @@ window.DATA = {
     { name: "Calea Rahovei 266", sub: "Brașov · Store", status: "IDLE", fte: 1.5, used: 90, cap: 300, forecast: 210, vs: -30, prep: 1.3, earned: "3.1M", target: "3.5M" },
     { name: "Bd. Unirii 35", sub: "Iași · Store", status: "OPEN", fte: 3.0, used: 510, cap: 600, forecast: 558, vs: -7, prep: 1.4, earned: "10.2M", target: "11.3M" }
   ],
-  regions: ["All", "București", "Cluj-Napoca", "Iași", "Brașov", "Timișoara"],
+  regions: ["All", "București", "Cluj-Napoca", "Timișoara", "Iași", "Constanța", "Brașov"],
   // [label, value, change vs the same time yesterday, direction 1 up / 0 down]
   kpisAll: [
     ["Capacity use", "82%", "+4%", 1], ["Forecast vs capacity", "+12%", "+3%", 1], ["Orders vs target", "−10%", "−2%", 1],
@@ -74,7 +74,7 @@ window.DATA = {
   D.rng = rng;
   D.hash = function (s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   const streets = ["Calea Dorobanților", "Bd. Decebal", "Șos. Olteniței", "Str. Lipscani", "Calea Griviței", "Bd. Basarab", "Șos. Berceni", "Str. Mihai Eminescu", "Bd. Regina Elisabeta", "Calea Călărași", "Șos. Virtuții", "Bd. Pache Protopopescu", "Str. Vitan", "Bd. Ion Mihalache", "Șos. Alexandriei", "Calea Moșilor", "Bd. Dacia", "Str. Fabrica de Glucoză", "Șos. Panduri", "Bd. Chișinău", "Str. Cernădești", "Bd. Mircea Vodă", "Șos. Giurgiului", "Str. Popa Savu", "Bd. Carol I", "Șos. Mihai Bravu", "Calea Plevnei", "Bd. Metalurgiei", "Str. Aviatorilor", "Bd. Timișoara"];
-  const RO_CITIES = ["București", "București", "Iași", "Cluj-Napoca", "Brașov", "Timișoara"];
+  const RO_CITIES = ["București", "Constanța", "Iași", "Cluj-Napoca", "Brașov", "Timișoara"];
   const fixtures = D.stores.map((s, i) => Object.assign({}, s, { id: i, region: s.sub.split(" · ")[0], kind: s.sub.split(" · ")[1] }));
   const used = new Set(fixtures.map(s => s.name));
   const R = rng(2611), out = fixtures.slice();
