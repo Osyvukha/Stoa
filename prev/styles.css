@@ -1044,3 +1044,6 @@ table.st2 th:last-child .th-sort { white-space: nowrap; text-align: right; }
 
 /* single-line slot-table header */
 .card.sd table.t-slots th, table.t-slots thead th { white-space: nowrap; line-height: 20px; height: 40px; }
+
+/* All stores header: 61px */
+table.stores thead th, table.stores.st2 thead th, table.stores.st2.has-mk thead th { height: 61px; padding-top: 10px; padding-bottom: 10px; box-sizing: border-box; }
