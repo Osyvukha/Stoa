@@ -87,7 +87,8 @@ td { padding: 8px; border-bottom: 1px solid #e9ecef; vertical-align: middle; }
 .sub { font-size: 12px; color: var(--dimmed); display: block; }
 .badge { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; border-radius: 12px; padding: 1px 9px; line-height: 18px; }
 .b-green { background: var(--green-bg); color: var(--green-fg); } .b-orange { background: var(--orange-bg); color: var(--orange-fg); } .b-red { background: var(--red-bg); color: var(--red-fg); }
-.bar { display: block; height: 3px; background: #e9ecef; border-radius: 2px; margin-top: 2px; width: 140px; } .bar i { display: block; height: 100%; background: var(--brand); border-radius: 2px; } .bar.full i { background: var(--red); }
+.bar { display: block; height: 3px; background: #e9ecef; border-radius: 2px; margin-top: 2px; width: 140px; } .bar.hot i { background: #e03131; }
+.bar i { display: block; height: 100%; background: var(--brand); border-radius: 2px; } .bar.full i { background: var(--red); }
 .fte-btn { background: none; border: 0; font-weight: 600; color: var(--brand); padding: 0; text-align: left; }
 .fte-btn:hover { text-decoration: underline; }
 .pos { color: var(--red-fg); } .warn { color: #c2410c; font-size: 12px; }

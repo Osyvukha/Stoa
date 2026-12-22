@@ -172,7 +172,7 @@
     const it = Math.round(s.com * (.5 + R() * .2));
     s.internal = it > 0 ? { [internalType(s, day)]: it } : {}; s.market = distribute(s.com - it, MK_W, R);
   }
-  const FIXN = { 3: 3, 4: 4, 5: 3, 6: 0, 7: 3, 8: 0, 9: 2 }; // closed slots per Figma fixture (All stores badge)
+  const FIXN = { 3: 5, 4: 4, 5: 3, 6: 0, 7: 3, 8: 0, 9: 2 }; // closed slots per Figma fixture (All stores badge)
   const ORIG = {};
   function genSlotsRaw(st, day, collect, R) {
     st = ORIG[st.id] || st;
@@ -191,7 +191,7 @@
       all.forEach((x, j) => {
         const rank = order.indexOf(j), mx = Math.floor(x.cap * .8);
         if (rank < n) { const need = Math.min(x.cap, mx + 1 + Math.round(x.cap * .02 * (n - rank))); x.com = Math.min(x.cap - x.res, need - x.res); }
-        else if (x.com + x.res > mx) x.com = Math.max(0, mx - x.res);
+        else if (x.com + x.res > (st.id === 9 ? Math.floor(x.cap * .7) : mx)) x.com = Math.max(0, (st.id === 9 ? Math.floor(x.cap * .7) : mx) - x.res);
         x.av = x.cap - x.com - x.res;
       });
       return s;
@@ -275,7 +275,7 @@
     const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT, capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
     let kpis;
-    if (fixture) kpis = [["Picks per hour", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast vs capacity", "\u22122%", "+1%", 1], ordCard(ordersOf(st, fcT)[0], fcT)];
+    if (fixture || (id === 2 && day === 0)) kpis = [["Picks per hour", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast vs capacity", "\u22122%", "+1%", 1], ordCard(ordersOf(st, fcT)[0], fcT)];
     else if (closed) kpis = [["Picks per hour", "—", "", 1], ["Items to prepare", "—", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast vs capacity", "—", "", 1], ["Orders vs target", "—", "", 1]];
     else {
       const pick = Math.max(1, Math.round(st.fte * 1.55 * (collect ? .4 : 1))), vsF = capT ? Math.round((fcT / capT - 1) * 100) : 0, [ek, tk] = ordersOf(st, fcT);
@@ -369,7 +369,7 @@
 
   // ---------- small UI helpers ----------
   const periodSelect = () => `<select id="period" class="select" data-k="period" aria-label="Date">${PERIODS.map((x, i) => `<option value="${i}" ${i === S.day ? "selected" : ""}>${x}</option>`).join("")}</select>`;
-  const bar = p => `<span class="bar ${p >= 100 ? "full" : ""}"><i style="width:${Math.min(p, 100)}%"></i></span>`;
+  const bar = (p, hot) => `<span class="bar ${p >= 100 ? "full" : ""} ${hot && p >= 90 ? "hot" : ""}"><i style="width:${Math.min(p, 100)}%"></i></span>`;
   // toasts sit centred in the visible area (right of the sidebar, left of an open drawer), 32px from the bottom
   function placeToasts(c) {
     const m = document.querySelector(".menu"), dr = document.querySelector(".drawer"), desk = innerWidth > 900;
@@ -507,7 +507,7 @@
     const tr = shown.map(s => {
       const p = s.cap ? pct(s.used, s.cap) : 0;
       return `<tr><td><button class="store-name" data-act="store" data-id="${s.id}">${s.name}</button><span class="sub">${s.sub}</span></td>${withMk ? `<td>${mkBadge(s)}</td>` : ""}
-            <td>${s.cap ? `${s.used} of ${s.cap} · ${p}%${bar(p)}` : `<span class="sub" style="font-size:14px">No capacity</span>`}</td>
+            <td>${s.cap ? `${s.used} of ${s.cap} · ${p}%${bar(p, true)}` : `<span class="sub" style="font-size:14px">No capacity</span>`}</td>
       <td>${s.forecast}<span class="sub ${s.vs > 0 ? "warn" : ""}">${s.vs === null ? "No capacity" : `${signed(s.vs)}% capacity`}</span></td>
       <td class="${s.prep && s.prep >= th ? "pos" : ""}">${s.prep ? s.prep.toFixed(1) : "—"}</td><td>${s.cap ? ordersOf(s).join(" / ") : "—"}</td></tr>`;
     }).join("");
@@ -731,7 +731,7 @@
     };
     const group = (color, label, o) => `<h6 class="ts-grp"><i style="background:${color}"></i>${label} (${total(o)})</h6>${Object.entries(o).map(([n, v], i) => `<div class="ts-row${i % 2 ? " z" : ""}"><span>${n}</span><b>${v}</b></div>`).join("") || '<div class="ts-row"><span>No orders</span><b>0</b></div>'}`;
     let body;
-    if (S.tab === "Capacity") body = `<div class="ts-sum"><div class="ts-head"><b>${s.cap ? util + "%" : "—"}</b><span>Committed + reserved</span></div>
+    if (S.tab === "Capacity") body = `<div class="ts-sum"><div class="ts-head"><b>${s.cap ? util + "%" : "—"}</b><span>Capacity use</span></div>
         <div class="ts-leg">${[["sq tot", "Total capacity (Orders)", s.cap], ["sq com", "Committed", s.com], ["sq av", "Available", s.av], ["sq fc", "Forecast", s.fc]].map(([c, l, v], i) => `<div${i % 2 ? ' class="z"' : ""}><span>${l.replace("\u0001", "")}</span><b>${v}</b></div>`).join("")}</div></div>
       ${collect ? "" : `<div class="ts-card"><h6>Orders committed by type</h6>${s.com ? `<div class="ts-split" role="img" aria-label="Internal ${collect ? 100 : ip} percent"><span style="width:${collect ? 100 : ip}%;background:var(--internal)">${collect ? 100 : ip}%</span>${mp ? `<span style="width:${mp}%;background:#c65200">${mp}%</span>` : ""}</div>` : '<p class="sub" style="margin:8px 0">No committed orders in this time slot</p>'}
         ${s.com ? group("var(--internal)", collect ? "Collect" : "Internal", ownO) + (collect || noMk ? "" : group("#c65200", "Marketplace", mkO)) : ""}${!collect && !noMk && s.cap > 0 && slotClosed(s) ? `<div class="ts-alert" role="status"><svg class="al-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg><div><b>Marketplaces closed at ${mkLimit()}% full</b><p><button type="button" class="link sm" data-act="account-settings">Update threshold</button></p></div></div>` : ""}</div>`}
