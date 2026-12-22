@@ -792,7 +792,7 @@ table.stores.st2.has-mk thead th { height: 70px; }
 .drawer .alert-row.rs .txt { flex: 1 1 160px; }
 .ar-acts { flex-basis: 100%; display: flex; gap: 16px; padding-left: 44px; }
 .link.sm { font-size: 12px; line-height: 18px; padding: 0; background: none; border: 0; color: var(--brand); font-weight: 600; cursor: pointer; } .link.sm:hover { text-decoration: underline; }
-.restricted { display: inline-block; margin: 4px 0 0 !important; background: var(--orange-bg) !important; color: #8a3700 !important; border: 1px solid #f0c36d; border-radius: 12px; padding: 0 10px !important; font-weight: 600; font-size: 12px !important; line-height: 18px !important; letter-spacing: 0; text-transform: none; }
+.restricted { display: inline-block; margin: 4px 0 0 !important; background: var(--orange-bg) !important; color: #8a3700 !important; border-radius: 12px; padding: 0 10px !important; font-weight: 600; font-size: 12px !important; line-height: 18px !important; letter-spacing: 0; text-transform: none; }
 .alert-row .txt .restricted { display: inline-block; }
 .cf { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; justify-content: flex-end; } .cf-q { font-size: 12px; font-weight: 600; } .btn.sm { height: 28px; padding: 0 12px; font-size: 12px; }
 /* info icon, Set FTE past / tomorrow, closed-slot alert link */
