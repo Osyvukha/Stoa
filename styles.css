@@ -13,7 +13,7 @@
   --border: #e8ebed;
   --bg: #f7f8f9;
   --white: #fff;
-  --forecast: #b2eebb;
+  --forecast: #62a75b;
   --green-bg: #e5f6de; --green-fg: #008000;
   --orange-bg: #fdf1c7; --orange-fg: #c65200;
   --red-bg: #ffe0d6; --red-fg: #9f0e07; --red: #c23b29;
@@ -1154,7 +1154,7 @@ table.stores thead th, table.stores.st2 thead th, table.stores.st2.has-mk thead 
   .top { padding-top: 20px; padding-bottom: 10px; }
   .top-row { margin-bottom: 20px; }
   .kpis { gap: 10px; }
-  .kpis:not(.k7) .kpi { box-sizing: border-box; height: 72px; min-height: 72px; padding: 10px 16px; gap: 10px; }
+  .kpis:not(.k7) .kpi { box-sizing: border-box; min-height: 72px; padding: 10px 16px; gap: 10px; }
   .kpis:not(.k7) .kpi .t { margin-bottom: 0; }
   .kpi-note { margin: 10px 0 0; line-height: 18px; height: 18px; }
   .content { padding: 10px 80px 32px; gap: 20px; }
@@ -1169,3 +1169,61 @@ table.stores thead th, table.stores.st2 thead th, table.stores.st2.has-mk thead 
   table.stores.st2 th:first-child, table.stores.st2 td:first-child { padding-left: 20px; }
 }
 .search-row .icon-btn { border-color: #005555; color: #005555; stroke: #005555; }
+
+/* Figma 12.22 sync: left menu spacing (expanded, desktop) */
+@media (min-width: 901px) {
+  .menu:not(.collapsed) { padding: 0; }
+  .menu:not(.collapsed) .logo { height: 80px; margin: 0; padding: 28px 0 0 16px; box-sizing: border-box; }
+  .menu:not(.collapsed) .logo .menu-toggle { top: 23px; right: 16px; width: 34px; height: 34px; }
+  .menu:not(.collapsed) .label { height: 24px; box-sizing: border-box; padding: 3px 22px; line-height: 18px; margin: 0; }
+  .menu:not(.collapsed) .item { height: 40px; width: 220px; margin: 0 10px; border-radius: 8px; position: relative; box-sizing: border-box; padding: 0 12px; }
+  .menu:not(.collapsed) .item.active::before { content: ""; position: absolute; left: -6px; top: 0; width: 3px; height: 40px; background: #fff; border-radius: 0 2px 2px 0; }
+  .menu:not(.collapsed) .item.lang { width: 220px; }
+  .menu:not(.collapsed) hr { margin: 4px 0; }
+}
+
+/* Figma 12.22 sync: store detail */
+@media (min-width: 901px) {
+  .content.sp { gap: 20px; }
+  .card.cc { border-radius: 8px; }
+  .card.sd { padding: 20px; border-radius: 8px; position: relative; overflow: hidden; }
+  .card.sd table.t-slots th { height: 61px; padding: 10px; box-sizing: border-box; }
+  .card.sd table.t-slots td { height: 59px; padding: 0 10px; box-sizing: border-box; }
+  .card.sd table.t-slots tr.band td { height: 59px; }
+  .top-controls .combo { width: 300px; }
+  .top-controls .combo .combo-in { width: 100%; }
+  .card.cc { padding: 10px 16px; }
+  .card.cc .chart-head { height: 38px; }
+  .card.cc .chips > span { padding: 0 5px; }
+}
+
+/* Figma 12.22 sync: time slot drawer */
+@media (min-width: 901px) {
+  .drawer header { padding: 16px 20px 16px 24px; box-sizing: border-box; }
+  .drawer .body { padding: 12px 20px 16px; }
+  .drawer footer.actions { padding: 16px 20px; }
+  .drawer .ts-sum .ts-leg div { padding: 0 8px; height: 40px; }
+  .drawer .ts-card .ts-row { height: 38px; }
+  .drawer .ts-card .ts-row.z, .drawer .ts-sum .ts-leg div.z { background: none; }
+  .drawer .ts-sum { margin-bottom: 32px; }
+}
+@media (min-width: 901px) { .card.sd table.t-slots.tc th { height: 40px; padding-top: 0; padding-bottom: 0; } }
+@media (min-width: 901px) {
+  section.card[aria-labelledby="ch-h"]:not(.cc) { padding: 10px 16px; }
+  section.card[aria-labelledby="ch-h"]:not(.cc) .chart-head { height: 38px; min-height: 38px; }
+}
+@media (min-width: 901px) {
+  .set-body .st-head .sub { font-size: 14px; line-height: 22px; display: block; }
+  .set-body .st-head { margin-bottom: 32px; }
+  .set-body .cap-row { padding-top: 20px; padding-bottom: 18px; }
+}
+@media (min-width: 901px) {
+  .combo.city input.select.city-in { width: 100%; min-width: 0; }
+  .combo.city ul li { min-height: 32px; height: 32px; }
+  .combo.city ul li[aria-selected="true"] { background: none; font-weight: 400; }
+  .combo.city ul li[aria-selected="true"]::before { content: "✓"; display: inline-block; width: 16px; margin-right: 4px; color: var(--text); }
+}
+@media (min-width: 901px) {
+  .combo.city ul li[aria-selected="true"] { justify-content: flex-start; }
+  .combo.city ul li[aria-selected="true"]::before { margin-right: 0; }
+}

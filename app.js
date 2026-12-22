@@ -275,7 +275,7 @@
     const capT = sum(slots, "cap"), fcT = sum(slots, "fc"), comT = sum(slots, "com"), closed = !st.cap, util = pct(comT, capT);
     const kr = D.rng(D.hash(id + "k" + day + S.service)), d = () => 1 + Math.floor(kr() * 3);
     let kpis;
-    if (fixture || (id === 2 && day === 0)) kpis = [["Picks per hour", "46", "+3", 1], ["Items to prepare", "388", "+6%", 1], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 1], ["Forecast vs capacity", "\u22122%", "+1%", 1], ordCard(ordersOf(st, fcT)[0], fcT)];
+    if (fixture || (id === 2 && day === 0)) kpis = [["Picks per hour", "46", "+3", 1], ["Items to prepare", "388", "+6%", 4], ["Prep time, min/item", "1.9", "+0.1", 1], ["Capacity use", util + "%", "+2%", 4], ["Forecast vs capacity", "\u22122%", "+1%", 1], Object.assign(ordCard(ordersOf(st, fcT)[0], fcT), { 2: "\u22123%" })];
     else if (closed) kpis = [["Picks per hour", "—", "", 1], ["Items to prepare", "—", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast vs capacity", "—", "", 1], ["Orders vs target", "—", "", 1]];
     else {
       const pick = Math.max(1, Math.round(st.fte * 1.55 * (collect ? .4 : 1))), vsF = capT ? Math.round((fcT / capT - 1) * 100) : 0, [ek, tk] = ordersOf(st, fcT);
@@ -431,8 +431,8 @@
   // Which direction is good for each KPI: 1 = up is good, -1 = up is bad, 0 = no judgement (neutral colour)
   const kpiGood = n => /^Orders vs target|^Available (FTE|pickers)|^Picks per hour|^Best store/.test(n) ? 1 : /^Prep time/.test(n) ? -1 : 0;
   const delta = k => { if (!k[2]) return ""; if (k[3] === 2) return `<span class="neutral">${k[2]}</span>`;
-    const neg = /^[−-]/.test(k[2]), fc = k[0] === "Forecast vs capacity", over = fc && parseFloat(String(k[1]).replace("−", "-")) > 0, g = kpiGood(k[0]);
-    const cls = fc ? (over ? "down" : "flat") : g === 0 ? "flat" : (neg === (g < 0)) ? "up" : "down"; // green only when the change is good, red only when it is bad
+    const neg = /^[−-]/.test(k[2]), fc = k[0] === "Forecast vs capacity", over = fc && parseFloat(String(k[1]).replace("−", "-")) > 0, g = k[3] === 4 ? 1 : kpiGood(k[0]);
+    const cls = fc ? (neg ? "flat" : "down") : g === 0 ? "flat" : (neg === (g < 0)) ? "up" : "down"; // green only when the change is good, red only when it is bad
     const base = S.day ? "the same weekday last week" : "the same time yesterday";
     return `<span class="${cls}" title="Change against ${base}">${neg ? I.tDown : I.tUp} ${k[2]}<span class="sr"> against ${base}</span></span>`; };
   let crumbHtml = ""; // breadcrumbs above the page title (Store capacity only)
@@ -571,7 +571,7 @@
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
     return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${noMkView && !m.collect ? `<div class="nomk-alert" role="status">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}<span>This store does not work with marketplaces.</span></div>` : ""}${mkRow}
-      <div class="tscroll"><table class="t-slots"${!m.collect && !noMk ? ' style="min-width:1040px"' : ""}>${m.collect ? `<colgroup>${[14, 17, 20, 19, 15, 15].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : noMk ? `<colgroup>${[11, 13.5, 16.5, 17, 15, 14, 13].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : `<colgroup>${[9.5, 11, 12, 14.5, 15, 13.5, 13, 12.5].map(w => `<col style="width:${w}%">`).join("")}</colgroup>`}<thead><tr><th>Time slot</th>${noMk ? "" : "<th>Marketplaces</th>"}<th>Orders forecast</th><th>Fulfilment capacity</th><th>Capacity use</th><th>Committed orders</th><th>Available orders</th>${m.collect ? "" : `<th class="th-tip" tabindex="0" aria-describedby="dc-tip">Delivery limit<span class="tip" role="tooltip" id="dc-tip">Click a value to edit</span></th>`}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tscroll"><table class="t-slots${m.collect ? " tc" : ""}"${!m.collect && !noMk ? ' style="min-width:1040px"' : ""}>${m.collect ? `<colgroup>${[16.66, 16.67, 16.67, 16.67, 16.67, 16.66].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : noMk ? `<colgroup>${[12, 13.4, 15.4, 17.6, 14.4, 13.2, 14].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : `<colgroup>${[9.5, 11, 12, 14.5, 15, 13.5, 13, 12.5].map(w => `<col style="width:${w}%">`).join("")}</colgroup>`}<thead><tr><th>Time slot</th>${noMk ? "" : "<th>Marketplaces</th>"}<th>Orders forecast</th><th>Fulfilment capacity</th><th>Capacity use</th><th>Committed orders</th><th>Available orders</th>${m.collect ? "" : `<th class="th-tip" tabindex="0" aria-describedby="dc-tip">Delivery limit<span class="tip" role="tooltip" id="dc-tip">Click a value to edit</span></th>`}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
