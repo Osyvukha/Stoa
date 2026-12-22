@@ -38,7 +38,7 @@ window.DATA = {
   alertTypes: [["all", "All"], ["closed", "Store closed"], ["fte", "Fulfilment capacity zero"], ["prod", "Slow preparation"], ["prepup", "Prep time rising"], ["fill", "Fast fill"], ["fc", "Day forecast"], ["fcslot", "Slot forecast"], ["idle", "Idle capacity"]],
   // Notification settings rows: [label, value, unit, priority, description, shown]
   thresholds: [
-    ["Store closed", 6, "h", "High", "Notification after closed for (hours)", true], ["Fulfilment capacity zero", 0, "FTE", "High", "Notification when FTE is at or below", true],
+    ["Store closed", 6, "h", "High", "Notification after closed for (hours)", true], ["Fulfilment capacity zero", 0, "orders", "High", "Notification when capacity is at or below (orders)", true],
     ["Slow preparation", 1.8, "min/item", "Medium", "Prep time above (min/item)", true], ["Prep time rising", 0.5, "min/item", "Medium", "Prep time rises by (min/item)", true],
     ["Fast fill", 20, "%", "Medium", "Filling faster than plan (%)", true], ["Forecast above capacity", 10, "%", "Medium", "Notification when forecast is over by (%)", true],
     ["Idle capacity", 30, "min", "Low", "Notification when unused for (minutes)", false]

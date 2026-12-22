@@ -579,7 +579,7 @@ table.t-slots { width: 100%; min-width: 992px; table-layout: fixed; border-colla
 .upd:hover { text-decoration: underline; }
 .card.sd table.t-slots .timeslot { color: var(--brand); font-weight: 400; font-size: 14px; white-space: nowrap; }
 .card.sd table.t-slots .cu { display: block; line-height: 20px; }
-.card.sd table.t-slots .cu .bar { width: 200px; margin-top: 3px; height: 3px; }
+.card.sd table.t-slots .cu .bar { width: 140px; margin-top: 3px; height: 3px; }
 .card.sd table.t-slots .badge { white-space: nowrap; }
 .mk-row { display: flex; align-items: center; gap: 24px; margin: -4px 0 16px; flex-wrap: wrap; }
 .mk-l { font-size: 12px; color: var(--dimmed); }
@@ -684,7 +684,7 @@ table.st2 th:nth-child(5) { white-space: normal; }
 }
 
 /* tables fill their card: proportional columns, FTE and Update right-aligned at the card edge */
-.card.sd table.t-slots .cu .bar { width: 100%; max-width: 200px; }
+.card.sd table.t-slots .cu .bar { width: 100%; max-width: 140px; }
 .card.sd table.t-slots th.r, .card.sd table.t-slots td.fcell { text-align: right; }
 .card.sd table.t-slots td.fcell { display: table-cell; }
 .card.sd table.t-slots td.fcell > * { vertical-align: middle; }
@@ -1110,3 +1110,18 @@ table.stores.st2 thead th, table.stores.st2 thead th .th-sort { white-space: now
   .set-body .th-row .link.strong { white-space: nowrap; grid-column: 1; }
   .drawer > header h2 { font-size: 16px; line-height: 24px; }
 }
+
+/* paged chart, committed bar (Figma 1716:5699, 631:19927) */
+.ch-l { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.cpager { display: inline-flex; align-items: center; gap: 8px; }
+.cp-l { font-size: 12px; line-height: 16px; color: #495057; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cp-b { width: 24px; height: 24px; padding: 0; display: inline-grid; place-items: center; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #212529; cursor: pointer; }
+.cp-b:hover:not([disabled]) { background: #f1f3f5; }
+.cp-b:focus-visible { outline: 2px solid #1971c2; outline-offset: 2px; }
+.cp-b[disabled] { color: #adb5bd; background: #f8f9fa; cursor: default; }
+.col .m { background: #c65200; } .sw.com { background: #c65200; }
+.chips .sw { border-radius: 50%; }
+.com-chip { color: #b34700; }
+.col { gap: 2px; } .col i { width: 22px; }
+.col::before { width: 88px; margin-left: -44px; }
+.x-labels span { white-space: nowrap; }

@@ -73,6 +73,7 @@
     const vr = { "r39/option2": "o2", "r39/option4": "o4", "r39/option5": "o5" };
     if (r in vr) return Object.assign(P, { variant: vr[r] });
     if (r === "r40/a" || r === "r40/b") return Object.assign(P, { page: "store", id: 2, chart: "expanded", variant: r.slice(4), pin: true });
+    if (r === "r2/half-hour") return Object.assign(P, { page: "store", id: 2, chart: "expanded", pin: false, half: true });
     if (r === "r2/collapsed" || r === "r2/expanded") return Object.assign(P, { page: "store", id: 2, chart: r.slice(3), pin: r === "r2/expanded" });
     if (r === "r2/timeslot") return Object.assign(P, { page: "store", id: 2, chart: "collapsed", drawer: "timeslot", slot: 4 });
     if (r === "r2/collect") return Object.assign(P, { page: "store", id: 2, chart: "collapsed", svc: "Collect" });
@@ -246,14 +247,17 @@
     });
     slots.forEach(s => { s.com = Math.min(s.com, s.cap); s.res = 0; s.av = s.cap - s.com; s.internal = undefined; s.market = undefined; });
   }
+  // Figma 1716:5699: Bd. Timișoara 26 with 20 half-hour slots (c = capacity, m = committed, a = available, f = fulfilment capacity)
+  const HALF = [[45,33,7,48,35],[45,32,8,48,35],[40,29,7,43,30],[40,29,6,43,30],[30,21,0,32,25],[30,22,2,31,25],[35,26,5,42,25],[35,27,4,41,25],[40,36,1,29,30],[40,35,2,30,30],[50,30,15,42,40],[50,31,14,43,40],[45,32,9,44,35],[45,33,8,46,35],[40,29,7,41,30],[40,28,8,38,30],[35,26,6,36,25],[35,25,7,34,25],[30,20,7,28,25],[30,18,9,25,25]]
+    .map((a, i) => { const t = 480 + i * 30, hm = x => String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); return { r: hm(t) + "–" + hm(t + 30), c: a[0], m: a[1], a: a[2], fc: a[3], f: a[4] }; });
   function buildModel(id) {
     const st = ALL[id], day = S.day, collect = S.service === "Collect";
     const fixture = id === 2 && day === 0 && !collect;
     const R = D.rng(D.hash(id + "|" + day + "|" + S.service));
-    const slots = fixture ? D.timisoara.slots.map(s => Object.assign({}, s, { res: s.cap - s.com - s.av })) : genSlots(st, day, collect, R);
-    if (!collect && st.cap) reconcile(id, slots, si => shiftToday(id, si), fixture);
+    const half = fixture && S.half, slots = half ? HALF.map(h => ({ r: h.r, cap: h.c, com: h.m, av: h.a, fc: h.fc, res: h.c - h.m - h.a })) : fixture ? D.timisoara.slots.map(s => Object.assign({}, s, { res: s.cap - s.com - s.av })) : genSlots(st, day, collect, R);
+    if (!collect && st.cap && !half) reconcile(id, slots, si => shiftToday(id, si), fixture);
     if (collect && id === 2 && day === 0) fitTotals(slots, { cap: 480, fc: 490, com: 349 }); // Figma "R2 · Collect · Store detail" figures
-    const FF = fixture ? [70, 60, 45, 55, 60, 80] : null, ek = (collect ? "c" : "") + id + ":";
+    const FF = half ? HALF.map(h => h.f) : fixture ? [70, 60, 45, 55, 60, 80] : null, ek = (collect ? "c" : "") + id + ":";
     slots.forEach((s, i) => {
       s.max = DEL_MAX; s.f = FF ? FF[i] : Math.round(s.cap * .78);
       const raw = String(S.dp[ek + i] ?? "").trim(); if (!s.cap || raw === "" || isNaN(+raw)) return;
@@ -278,6 +282,7 @@
   }
   function storeAlerts(m) {
     const st = m.st;
+    if (m.fixture && S.half) return { count: 3, list: [{ p: "med", t: "Prep 1.9 min/item, norm 1.2", s: "", a: "Review" }, { p: "med", t: "Forecast +20% vs capacity", s: "11:00–11:30 · +7 orders", a: "Review" }, { p: "med", t: "Slot closed at capacity", s: "10:00–10:30 · 100% full", a: "Add picker" }] };
     if (m.fixture) return { count: 3, list: [{ p: "med", t: "Prep 1.9 min/item, norm 1.2", s: "", a: "Review" }, { p: "med", t: "Forecast +8% vs capacity", s: "09:00–10:00 · +6 orders", a: "Review" }, { p: "med", t: "Slot closed at capacity", s: "12:00–13:00 · 98% full", a: "Add picker" }] };
     let list = activeAlerts().filter(a => a.s.split(" · ")[0] === st.name).map(a => ({ p: a.p, t: a.t, s: "", a: a.a }));
     if (st.status === "CLOSED" && !st.cap) list = [{ p: "high", t: "Capacity is 0", s: "", a: "Reopen" }];
@@ -325,10 +330,16 @@
 
   // route enter: seed demo states
   let lastRoute = null, curP = null;
+  // Settings drawers ask before dropping unsaved edits
+  function closeDrawer(P) {
+    if (P && isSettings(P.drawer) && S.st && JSON.stringify(S.st) !== S.setBase) openModal({ title: "Discard changes?", body: "Your unsaved changes will be lost.", cancel: "Keep editing", ok: "Discard", onOk: () => go(closeTarget(P)) });
+    else go(closeTarget(P));
+  }
   const isSettings = d => d === "account" || d === "notif" || d === "snotif";
   function enter(P, pp) {
     const r = P.r; if (r === lastRoute) return;
     if (P.page === "store") { S.curId = P.id; if (P.chart) S.chart = P.chart; }
+    S.half = !!P.half;
     if (P.svc) S.service = P.svc; else if (pp && pp.svc) S.service = "All";
     if (P.drawer === "fte") {
       const key = P.id + ":" + P.shift, same = pp && pp.drawer === "fte" && pp.id === P.id && pp.shift === P.shift;
@@ -370,7 +381,7 @@
   const $modal = document.createElement("div"); $modal.id = "modal-root"; document.body.appendChild($modal);
   function openModal(cfg) {
     modalCfg = cfg; modalOpener = document.activeElement;
-    $modal.innerHTML = `<div class="modal-scrim"></div><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="m-t" aria-describedby="m-d" tabindex="-1"><button type="button" class="m-x" data-m="cancel" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="m-t">${cfg.title}</h2><p id="m-d">${cfg.body}</p><div class="m-actions"><button type="button" class="btn" data-m="cancel">Cancel</button><button type="button" class="btn filled" data-m="apply">${cfg.ok}</button></div></div>`;
+    $modal.innerHTML = `<div class="modal-scrim"></div><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="m-t" aria-describedby="m-d" tabindex="-1"><button type="button" class="m-x" data-m="cancel" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="m-t">${cfg.title}</h2><p id="m-d">${cfg.body}</p><div class="m-actions"><button type="button" class="btn" data-m="cancel">${cfg.cancel || "Cancel"}</button><button type="button" class="btn filled" data-m="apply">${cfg.ok}</button></div></div>`;
     $modal.querySelector('.m-actions [data-m="cancel"]').focus();
   }
   function closeModal(apply) {
@@ -516,15 +527,19 @@
 
   // ---------- Store detail ----------
   let curSlots = [];
+  const CHART_PAGE = 10;
   function chartBlock(m, expanded, variant) {
     const sfx = curP && curP.drawer === "timeslot" ? " · 08–14" : ""; // Figma 563:31268 shows the period in the collapsed chips behind the drawer
-    const sl = m.slots, max = Math.max(1, ...sl.map(s => Math.max(s.cap, s.fc))), wide = 560;
+    const sl = m.slots, n = sl.length, pages = Math.max(1, Math.ceil(n / CHART_PAGE));
+    S.cp = Math.min(Math.max(0, S.cp || 0), pages - 1);
+    const off = S.cp * CHART_PAGE, vis = sl.slice(off, off + CHART_PAGE), max = Math.max(1, ...sl.map(s => Math.max(s.cap, s.fc, s.com))), wide = Math.max(560, vis.length * 84);
     curSlots = sl;
-    const cols = sl.map((s, i) => `<div class="col ${S.hl === i ? "hl" : ""}" data-i="${i}" tabindex="0" aria-label="${s.r}: capacity ${s.cap}, forecast ${s.fc}"><i class="c" style="height:${s.cap / max * 70}px"></i><i class="f" style="height:${s.fc / max * 70}px"></i></div>`).join("");
-    const ttl = "Orders capacity vs. forecast" + (variant ? " · 08–14" : "");
-    return `<section class="card ${expanded ? "" : "cc"}" aria-labelledby="ch-h"><div class="chart-head"><button class="toggle" data-act="chart-toggle" aria-expanded="${expanded}">${expanded ? I.down : I.right}<h5 id="ch-h">${ttl}</h5></button>
-      <div class="chips"><span><span class="sw cap"></span>Capacity${sfx} <b>${m.capT}</b></span><span><span class="sw fc"></span>Forecast${sfx} <b>${m.fcT}</b></span><span style="color:#b34700"><span class="dash"></span>Committed${sfx} <b>${m.comT} · ${m.comPct}%</b></span></div></div>
-      ${expanded ? `<div class="chart-scroll"><div class="chart" style="min-width:${wide}px">${cols}</div><div class="x-labels" style="min-width:${wide}px">${sl.map(s => `<span>${s.r}</span>`).join("")}</div></div>` : ""}</section>`;
+    const cols = vis.map((s, j) => { const i = off + j; return `<div class="col ${S.hl === i ? "hl" : ""}" data-i="${i}" tabindex="0" aria-label="${s.r}: capacity ${s.cap}, forecast ${s.fc}, committed ${s.com}"><i class="c" style="height:${s.cap / max * 70}px"></i><i class="f" style="height:${s.fc / max * 70}px"></i><i class="m" style="height:${s.com / max * 70}px"></i></div>`; }).join("");
+    const ttl = "Capacity vs. forecast" + (variant ? " \u00b7 08\u201314" : "");
+    const pager = expanded && pages > 1 ? `<div class="cpager" role="group" aria-label="Chart pages"><button type="button" class="cp-b" data-act="chart-page" data-d="-1" aria-label="Previous time slots" ${S.cp === 0 ? "disabled" : ""}>${svg('<path d="m15 6-6 6 6 6"/>', 16)}</button><span class="cp-l" aria-live="polite">${vis[0].r.split("\u2013")[0]}\u2013${vis[vis.length - 1].r.split("\u2013")[1]} \u00b7 ${off + 1}\u2013${off + vis.length} of ${n}</span><button type="button" class="cp-b" data-act="chart-page" data-d="1" aria-label="Next time slots" ${S.cp === pages - 1 ? "disabled" : ""}>${svg('<path d="m9 6 6 6-6 6"/>', 16)}</button></div>` : "";
+    return `<section class="card ${expanded ? "" : "cc"}" aria-labelledby="ch-h"><div class="chart-head"><div class="ch-l"><button class="toggle" data-act="chart-toggle" aria-expanded="${expanded}">${expanded ? I.down : I.right}<h5 id="ch-h">${ttl}</h5></button>${pager}</div>
+      <div class="chips"><span><span class="sw cap"></span>Capacity${sfx} <b>${m.capT}</b></span><span><span class="sw fc"></span>Forecast${sfx} <b>${m.fcT}</b></span><span class="com-chip"><span class="sw com"></span>Committed${sfx} <b>${m.comT} \u00b7 ${m.comPct}%</b></span></div></div>
+      ${expanded ? `<div class="chart-scroll"><div class="chart" style="min-width:${wide}px">${cols}</div><div class="x-labels" style="min-width:${wide}px">${vis.map(s => `<span>${s.r}</span>`).join("")}</div></div>` : ""}</section>`;
   }
   const svcHead = m => `<div class="store-head"><h5 id="tb-h" style="font-size:18px">${m.st.name}</h5>
       <div class="seg" role="group" aria-label="Service"><button class="${m.collect ? "" : "on"}" aria-pressed="${!m.collect}" data-act="svc" data-v="All">Delivery</button><button class="${m.collect ? "on" : ""}" aria-pressed="${m.collect}" data-act="svc" data-v="Collect">Collect</button></div></div>`;
@@ -537,14 +552,14 @@
       return `<tr${s.cap ? "" : ' class="locked"'}><td><button class="timeslot" data-act="timeslot" data-i="${i}">${range(s.r)}</button></td>${noMk ? "" : `<td>${mkCell(s, m.collect)}</td>`}<td>${s.cap ? `<span class="ofc">${s.fc}${fcNote(s)}</span>` : "—"}</td><td>${val(s, i, "fp")}</td><td>${s.cap ? `<span class="cu">${used} of ${s.cap} · ${p}%${bar(p)}</span>` : "—"}</td><td>${s.com}</td><td>${s.av}</td><td>${val(s, i, "dp")}</td></tr>`;
     };
     let rows = "";
-    SHIFTS.forEach((g, si) => {
-      const open = S.so[g.n] !== false, fv = shiftToday(id, si);
+    shiftsOf(m).forEach((g, si) => {
+      const open = S.so[g.n] !== false;
       rows += `<tr class="band"><td colspan="${ncol}"><button class="shift-t" data-act="sgrp" data-s="${g.n}" aria-expanded="${open}" aria-label="${g.n}, ${g.r}">${open ? I.down : I.right}<span><span class="sn">${g.n}</span><span class="sub">${g.r}</span></span></button></td></tr>`;
       if (open) rows += m.slots.map((s, i) => [s, i]).slice(g.from, g.to).map(([s, i]) => slotRow(s, i)).join("");
     });
     const mkRow = variant === "a" ? `<div class="mk-row"><span class="mk-l">Marketplaces</span><span class="mk-i"><b>Glovo</b><span class="badge b-green">Open</span></span><span class="mk-i"><b>Wolt</b><span class="badge b-orange">Partial</span></span><span class="mk-i"><b>Bolt</b><span class="badge b-red">Closed</span></span></div>` : "";
     return `<section class="card sd" aria-labelledby="tb-h">${svcHead(m)}${noMkView && !m.collect ? `<div class="nomk-alert" role="status">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}<span>This store does not work with marketplaces.</span></div>` : ""}${mkRow}
-      <div class="tscroll"><table class="t-slots">${noMk ? `<colgroup>${[13, 13, 17, 15, 13, 13, 16].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : `<colgroup>${[12, 11, 11, 14, 14, 12, 12, 14].map(w => `<col style="width:${w}%">`).join("")}</colgroup>`}<thead><tr><th>Time slot</th>${noMk ? "" : "<th>Marketplaces</th>"}<th>Orders<br>forecast</th><th>Fulfilment capacity</th><th>Capacity use</th><th>Committed<br>orders</th><th>Available<br>orders</th><th class="th-tip" tabindex="0" aria-describedby="dc-tip">Delivery capacity<span class="tip" role="tooltip" id="dc-tip">Click a value to edit</span></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="tscroll"><table class="t-slots">${noMk ? `<colgroup>${[13.2, 14.4, 16.6, 18.6, 11.6, 10.4, 15.2].map(w => `<col style="width:${w}%">`).join("")}</colgroup>` : `<colgroup>${[12, 11, 11, 14, 14, 12, 12, 14].map(w => `<col style="width:${w}%">`).join("")}</colgroup>`}<thead><tr><th>Time slot</th>${noMk ? "" : "<th>Marketplaces</th>"}<th>Orders<br>forecast</th><th>Fulfilment capacity</th><th>Capacity use</th><th>Committed<br>orders</th><th>Available<br>orders</th><th class="th-tip" tabindex="0" aria-describedby="dc-tip">Delivery capacity<span class="tip" role="tooltip" id="dc-tip">Click a value to edit</span></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
   const mkStatusCard = m => `<section class="card" aria-labelledby="ms-h"><h5 id="ms-h" class="ms-t">Marketplace status · ${m.st.name}</h5><div class="ms-grid">${[["Glovo", "Open", "green", 3], ["Wolt", "Partial", "orange", 3], ["Bolt", "Closed", "red", 0]].map(([n, l, c, k]) => `<div class="ms-c"><div><b>${n}</b> <span class="badge b-${c}">${l}</span></div><span class="sub">${k} of 6 slots open</span></div>`).join("")}</div></section>`;
   function storeDetail(P) {
@@ -683,7 +698,9 @@
   }
 
   // Time slot details drawer: five order counts (no percentages), committed-by-type breakdown. No FTE card, no picking block.
-  const slotShiftName = i => i < 4 ? SHIFTS[0].n : SHIFTS[1].n;
+  const SHIFTS3 = [{ n: "Shift A", r: "08:00 – 12:00", from: 0, to: 8 }, { n: "Shift B", r: "12:00 – 16:00", from: 8, to: 16 }, { n: "Shift C", r: "16:00 – 18:00", from: 16, to: 20 }];
+  const shiftsOf = m => m.slots.length === 20 ? SHIFTS3 : SHIFTS;
+  const slotShiftName = i => (S.half ? SHIFTS3.find(g => i >= g.from && i < g.to) : i < 4 ? SHIFTS[0] : SHIFTS[1]).n;
   function timeslotDrawer(P) {
     const m = buildModel(P.id), idx = Math.min(P.slot, m.slots.length - 1), s = m.slots[idx], collect = m.collect;
     S.tab = "Capacity"; // tabs removed: the drawer shows the capacity view only
@@ -842,12 +859,13 @@
       case "ofilter": S.ordFilter = t.dataset.k; render(); break;
       case "svc": S.service = t.dataset.v; render(); break;
       case "show-closed": S.mkOnly = !S.mkOnly; S.page = 1; render(); break;
+      case "chart-page": S.cp = (S.cp || 0) + +t.dataset.d; $tip.style.display = "none"; S.hl = -1; render(); break;
       case "chart-toggle": go(storeRoute(P.id, (P.chart || S.chart) === "expanded" ? "collapsed" : "expanded")); break;
       case "timeslot": push(); go(slotRoute(P.id, +t.dataset.i)); break;
       case "update-shift": push(); go(fteRoute(P.id, +t.dataset.s)); break;
       case "tab": S.tab = t.dataset.t; renderDrawer(); break;
       case "afilter": S.alertFilter = t.dataset.k; renderDrawer(); break;
-      case "close": go(closeTarget(P)); break;
+      case "close": closeDrawer(P); break;
       case "rs-toggle": S.rsOn = !S.rsOn; renderDrawer(); break;
       case "resume-now": S.resumed = true; renderDrawer(); break;
       case "th-show": { const i = +t.dataset.i; S.st.shw[i] = !S.st.shw[i]; renderDrawer(); break; }
@@ -991,7 +1009,7 @@
       if (S.mobileMenu) { S.mobileMenu = false; render(); document.querySelector("[data-act=menu-open]")?.focus(); return; }
       if (S.protoOpen) { S.protoOpen = false; render(); return; }
       $tip.style.display = "none";
-      if (document.querySelector(".drawer")) go(closeTarget(curP));
+      if (document.querySelector(".drawer")) closeDrawer(curP);
     }
     if (ev.key === "Tab") {
       const d = document.querySelector(".drawer"); if (!d) return;
@@ -1007,7 +1025,7 @@
   function showTip(col) {
     const i = +col.dataset.i, s = curSlots[i]; if (!s) return;
     S.hl = i; document.querySelectorAll(".col").forEach(c => c.classList.toggle("hl", +c.dataset.i === i));
-    $tip.innerHTML = `<div><span><span class="sw" style="background:var(--brand)"></span>Capacity</span><b>${s.cap}</b></div><div><span><span class="sw" style="background:var(--forecast)"></span>Forecast</span><b>${s.fc}</b></div>`;
+    $tip.innerHTML = `<div><span><span class="sw" style="background:var(--brand)"></span>Capacity</span><b>${s.cap}</b></div><div><span><span class="sw" style="background:var(--forecast)"></span>Forecast</span><b>${s.fc}</b></div><div><span><span class="sw" style="background:#c65200"></span>Committed</span><b>${s.com}</b></div>`;
     const b = col.getBoundingClientRect();
     $tip.style.display = "block"; const tw = 170; const right = b.left + b.width / 2 + 36 + 10 + tw < innerWidth; $tip.style.left = (right ? b.left + b.width / 2 + 36 + 10 : b.left + b.width / 2 - 36 - 10 - tw) + "px"; $tip.style.top = b.top + 8 + "px"; $tip.classList.toggle("flip", !right);
   }
