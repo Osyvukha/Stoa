@@ -1139,3 +1139,33 @@ table.stores.st2 thead th, table.stores.st2 thead th .th-sort { white-space: now
 
 /* All stores header: 61px */
 table.stores thead th, table.stores.st2 thead th, table.stores.st2.has-mk thead th { height: 61px; padding-top: 10px; padding-bottom: 10px; box-sizing: border-box; }
+
+/* Sign in: Figma sync */
+.signin .si-card { padding: 32px !important; border-radius: 8px; }
+.si-card .field label { font-weight: 600; margin-bottom: 5px; }
+.si-tick { background: #fff; color: #005555; }
+.si-be.alert-box.red { background: #ffe0d6; color: #11181c; border: 0; border-radius: 8px; padding: 16px; margin: 0 0 20px; }
+.si-be .al-msg { gap: 16px; color: #da150b; } .si-be b { color: #da150b; font-weight: 700; } .si-be .si-be-s { color: #11181c; margin-top: 4px; }
+.si-card .btn.lg { border-radius: 12px; }
+@media (max-width: 480px) { .signin .si-card { padding: 20px !important; } .si-card .field label { font-size: 14px; } .si-card .input.md { height: 36px; font-size: 14px; } .si-card .btn.lg { height: 42px; font-size: 16px; border-radius: 8px; } }
+
+/* Figma 12.22 sync: All stores desktop layout */
+@media (min-width: 901px) {
+  .top { padding-top: 20px; padding-bottom: 10px; }
+  .top-row { margin-bottom: 20px; }
+  .kpis { gap: 10px; }
+  .kpis:not(.k7) .kpi { box-sizing: border-box; height: 72px; min-height: 72px; padding: 10px 16px; gap: 10px; }
+  .kpis:not(.k7) .kpi .t { margin-bottom: 0; }
+  .kpi-note { margin: 10px 0 0; line-height: 18px; height: 18px; }
+  .content { padding: 10px 80px 32px; gap: 20px; }
+  .card { border-radius: 8px; }
+  .content > .card:first-child:has(.att-list) { padding: 12px 16px; }
+  .top-controls .settings-btn { width: 169px; padding: 0 18px; justify-content: center; gap: 10px; box-sizing: border-box; }
+  .top-controls .select { min-width: 160px; width: 160px; }
+  .tools .select { min-width: 140px; width: 140px; flex: none; }
+  .tools .combo.city { width: 200px; flex: none; }
+  table.stores.st2 td { height: 59px; box-sizing: border-box; }
+  table.stores.st2.has-mk thead + tbody tr:nth-child(3) td { height: 59px; }
+  table.stores.st2 th:first-child, table.stores.st2 td:first-child { padding-left: 20px; }
+}
+.search-row .icon-btn { border-color: #005555; color: #005555; stroke: #005555; }

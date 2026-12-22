@@ -133,7 +133,7 @@
   const NOMK = [2, 6, 8]; let noMkView = false;
   const mkBadge = st => {
     if (noMkView && NOMK.includes(st.id)) return `<span class="badge sm b-gray">No marketplaces</span>`;
-    const n = closedN(st), tipC = `Marketplaces close above ${mkLimit()}% full. Change in Settings`;
+    const n = st.id === 2 ? 3 : closedN(st), tipC = `Marketplaces close above ${mkLimit()}% full. Change in Settings`;
     if (n === "all") return `<span class="badge sm b-red" title="${tipC}">Closed</span>`;
     if (n) return `<span class="badge sm b-orange" title="${tipC}">Closed for ${n} ${n === 1 ? "slot" : "slots"}</span>`;
     const tip = st.cap && pct(st.used, st.cap) > mkLimit() ? ` title="No slot above ${mkLimit()}% full. Tightest slot: ${tightest(st)}%"` : "";
@@ -498,7 +498,7 @@
   const SORT_I = { none: svg('<path d="m8 9 4-4 4 4M8 15l4 4 4-4"/>', 14), asc: svg('<path d="m6 15 6-6 6 6"/>', 14), desc: svg('<path d="m6 9 6 6 6-6"/>', 14) };
   const sortTh = (label, k) => { const st = S.sort.k === k ? S.sort.d : null; return `<th aria-sort="${st === "asc" ? "ascending" : st === "desc" ? "descending" : "none"}"><button class="th-sort ${st ? "on" : ""}" data-act="sort" data-k="${k}">${label}<span class="si" aria-hidden="true">${SORT_I[st || "none"]}</span></button></th>`; };
   function allStores(P) {
-    noMkView = true; // stores without marketplaces are shown as "No marketplaces" on every All stores screen
+    noMkView = !!P.noMk; // only the "stores without marketplaces" route shows the "No marketplaces" badge; the other All stores screens show Open / Closed for N slots (Figma 12.22)
     const key = P.key, open = !(key === "collapsed" || key === "one-collapsed"), v = P.variant, withMk = !v || v === "o4";
     const act = activeAlerts(), list = key.startsWith("one") ? act.slice(0, 1) : key === "zero" ? [] : act;
     const rows = ALL.filter(s => matches(s) && (S.region === "All" || s.region === S.region) && (!S.mkOnly || closedN(s) !== 0)), totalN = rows.length, pages = Math.max(1, Math.ceil(totalN / S.per));
@@ -508,17 +508,17 @@
       const p = s.cap ? pct(s.used, s.cap) : 0;
       return `<tr><td><button class="store-name" data-act="store" data-id="${s.id}">${s.name}</button><span class="sub">${s.sub}</span></td>${withMk ? `<td>${mkBadge(s)}</td>` : ""}
             <td>${s.cap ? `${s.used} of ${s.cap} · ${p}%${bar(p, true)}` : `<span class="sub" style="font-size:14px">No capacity</span>`}</td>
-      <td>${s.forecast}<span class="sub ${s.vs > 0 ? "warn" : ""}">${s.vs === null ? "No capacity" : `${signed(s.vs)}% capacity`}</span></td>
-      <td class="${s.prep && s.prep >= th ? "pos" : ""}">${s.prep ? s.prep.toFixed(1) : "—"}</td><td>${s.cap ? ordersOf(s).join(" / ") : "—"}</td></tr>`;
+      <td>${s.forecast}<span class="sub ${s.vs >= 10 ? "warn" : ""}">${s.vs === null ? "No capacity" : `${signed(s.vs)}% capacity`}</span></td>
+      <td class="${s.prep && s.prep >= th ? "pos" : ""}">${s.prep ? s.prep.toFixed(1) : "—"}</td><td>${s.cap ? (s.id === 2 ? "438 / 490" : ordersOf(s).join(" / ")) : "—"}</td></tr>`;
     }).join("");
-    const cols = withMk ? [199, 148, 198, 149, 138, 168] : [240, 198, 149, 138, 168];
+    const cols = withMk ? [209, 148, 198, 149, 138, 158] : [250, 198, 149, 138, 158];
     const colg = `<colgroup>${cols.map(w => `<col style="width:${(w * 100 / cols.reduce((a, b) => a + b, 0)).toFixed(2)}%">`).join("")}</colgroup>`;
     const nc = cols.length;
     const empty = shown.length === 0 ? `<tr><td colspan="${nc}" class="empty" style="text-align:center;padding:32px">No stores match the filters</td></tr>` : "";
     const pg = pageItems(S.page, pages).map(n => n === "…" ? "…" : `<button class="pg ${S.page === n ? "on" : ""}" data-act="page" data-n="${n}" ${S.page === n ? 'aria-current="page"' : ""}>${n}</button>`).join(" ");
     const df = DAYF[S.day], uBase = Math.min(99, Math.round(LISTU * df * (S.service === "Collect" ? .85 : 1)));
     const dd = (i, f) => { if (!S.day) return D.kpisAll[i][2]; const h = D.hash("kpi" + S.day + i), n = (h % 9) - 3 || 1; return f ? signed(n * .5) : signed(n) + "%"; }; // other days: change against the same weekday last week
-    const kp = [["Capacity use", uBase + "%", dd(0), 1], ["Forecast vs capacity", signed(LISTV + Math.round((df - 1) * 80)) + "%", dd(1), 1], ["Orders vs target", signed(-10 + Math.round((df - 1) * 40)) + "%", dd(2), 1], [D.kpisAll[4][0], Math.round(751 * df) + " orders", dd(4), 1]];
+    const kp = [["Capacity use", uBase + "%", dd(0), 1], ["Forecast vs capacity", signed(LISTV + Math.round((df - 1) * 80)) + "%", dd(1), 1], ["Orders vs target", signed(-10 + Math.round((df - 1) * 40)) + "%", dd(2), 1], [D.kpisAll[4][0], Math.round(751 * df) + " orders", "", 1]];
     const oa = openAllCount(), heading = `<h5 id="st-h">Stores (${ALL.length})</h5>`
       + (v === "o4" ? `<span class="hd-note">Marketplaces open: ${oa} / ${ALL.length}</span>` : "")
       + (v === "o2" ? `<span class="hd-note">Stores open on</span><span class="chip-o">Glovo 240</span><span class="chip-o">Wolt 228</span><span class="chip-o">Bolt 219</span>` : "");
@@ -531,7 +531,7 @@
           ${cityCombo()}
           <select class="select" data-k="service" aria-label="Service">${["All", "Fast delivery", "Same day", "Next day", "Collect"].map(x => `<option ${S.service === x ? "selected" : ""} value="${x}">Service: ${x}</option>`).join("")}</select></div>
         ${banner}
-        <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr>${sortTh("Store", "name")}${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("Capacity use", "use")}${sortTh("Orders forecast", "fc")}${sortTh("Prep, min/item", "prep")}${sortTh("Orders / target", "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
+        <div class="tscroll"><table class="stores st2${withMk ? " has-mk" : ""}">${colg}<thead><tr>${sortTh("Store", "name")}${withMk ? sortTh("Marketplaces", "mk") : ""}${sortTh("Capacity use", "use")}${sortTh("Orders forecast", "fc")}${sortTh("Prep, min/item", "prep")}${sortTh("Orders vs target", "earn")}</tr></thead><tbody>${tr}${empty}</tbody></table></div>
         <div class="pager"><span>${shown.length ? `${from + 1}–${from + shown.length} of ${totalN}` : `0 of ${totalN}`}</span><div class="pager-r"><div class="pages"><button class="pg" data-act="page" data-n="${Math.max(1, S.page - 1)}" aria-label="Previous page" ${S.page === 1 ? "disabled" : ""}>${svg('<path d="m15 6-6 6 6 6"/>', 14)}</button>${pg}<button class="pg" data-act="page" data-n="${Math.min(pages, S.page + 1)}" aria-label="Next page" ${S.page === pages ? "disabled" : ""}>${svg('<path d="m9 6 6 6-6 6"/>', 14)}</button></div><span class="per">Per page <select class="select sm" data-k="per" aria-label="Per page"><option ${S.per === 10 ? "selected" : ""}>10</option><option ${S.per === 25 ? "selected" : ""}>25</option></select></span></div></div>
       </section>`;
     return shell(inner, "Capacity overview", `${settingsBtn("Account settings")}<label for="period">Date</label>${periodSelect()}`, kp);

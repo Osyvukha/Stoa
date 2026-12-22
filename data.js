@@ -102,7 +102,7 @@ window.DATA = {
     for (const s of out.slice(10)) { if (n <= want) break; if (!s.cap && s.status === "CLOSED") { /* closed stores stay closed */ } } }
   out.forEach(s => {
     // Orders so far today / target (target = today's forecast). Share of target delivered per Figma fixture; generated stores use their own ratio.
-    const FR = [0, 0, .894, .899, .902, .903, .914, .901, .886, .903];
+    const FR = [0, 0, .894, .899, .902, .903, .913, .902, .886, .903];
     s.share = s.cap ? (s.ratio ? 1 / s.ratio : FR[s.id]) : null; // orders so far = forecast x share (see ordersOf in app.js)
   });
   D.all = out;
