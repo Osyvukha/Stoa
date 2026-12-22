@@ -1253,9 +1253,39 @@ table.stores thead th, table.stores.st2 thead th, table.stores.st2.has-mk thead 
   .drawer .set-body .pt-meta { border-top: 0 !important; }
 }
 @media (min-width: 901px) { .drawer .set-body > p.desc:first-child { margin-top: 0 !important; } }
-@media (min-width: 901px) {
-  .drawer .ts-sum .ts-leg div, .drawer .ts-card .ts-row { padding-left: 10px; padding-right: 10px; }
-  .drawer .ts-card .ts-grp { margin-top: 18px; }
-  .drawer .ts-card .ts-grp + .ts-row, .drawer .ts-card .ts-hd + .ts-row { margin-top: 7px; }
-}
 .kpi.kpi-cap .v .up, .kpi.kpi-cap .v .down { color: var(--text, #1a1b1e); }
+/* Figma 12.22 toast: 440x64, padding 10, gap 16, grey message, 12px Undo link under it */
+.toast { padding: 10px; gap: 16px; border: 0; border-radius: 8px; width: 440px; max-width: calc(100vw - 32px); box-sizing: border-box; box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 28px 23px rgba(0,0,0,.05), 0 12px 12px rgba(0,0,0,.04); }
+.toast .t-msg { color: #626b73; }
+.toast.has-act { display: grid; grid-template-columns: 28px 1fr; column-gap: 16px; row-gap: 2px; align-items: center; }
+.toast.has-act .t-ic { grid-row: 1 / 3; }
+.toast.has-act .t-msg { grid-column: 2; grid-row: 1; flex: none; }
+.toast.has-act .toast-act { grid-column: 2; grid-row: 2; justify-self: start; font-size: 12px; line-height: 18px; padding: 0; margin: 4px 0 0; }
+/* Figma 12.22 slot drawer: group header 2px lower, rows 5px below it, 4px more before the next group */
+.drawer .ts-card .ts-grp { margin: 16px 0 12px !important; }
+.drawer .ts-card .ts-row:has(+ .ts-grp) { margin-bottom: 2px; }
+.drawer .ts-card .ts-row { padding-left: 10px; }
+.drawer .ts-alert { background: #ffe0d6; }
+.drawer .ts-alert b { color: #da150b; }
+.drawer .ts-alert .link, .drawer .ts-alert .link.sm { color: var(--text); font-weight: 400; font-size: 14px; line-height: 20px; text-decoration: none; margin-top: 0; }
+/* Figma 12.22 expanded chart card: 20px chevron, 28px pager buttons, 38px chips with 10px padding, 204px card */
+@media (min-width: 901px) {
+  section.card[aria-labelledby="ch-h"]:not(.cc) .toggle { gap: 12px; }
+  section.card[aria-labelledby="ch-h"]:not(.cc) .toggle svg { width: 20px; height: 20px; }
+  section.card[aria-labelledby="ch-h"]:not(.cc) .cp-b { width: 28px; height: 28px; border-radius: 8px; }
+  section.card[aria-labelledby="ch-h"]:not(.cc) .cpager { gap: 8px; }
+  section.card[aria-labelledby="ch-h"]:not(.cc) .chips { gap: 12px; }
+  section.card[aria-labelledby="ch-h"]:not(.cc) .chips > span { display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; box-sizing: border-box; }
+  section.card[aria-labelledby="ch-h"]:not(.cc) .chart-scroll { margin-top: 10px; padding-bottom: 20px; }
+  .top-row .top-controls { align-self: flex-start; margin-top: 2px; }
+  .top-controls:has(.combo) .settings-btn { width: 150px; }
+}
+/* Figma 12.22 KPI delta: 16px black trend icon, 10px gap, 12px semibold value */
+@media (min-width: 901px) {
+  .kpi .v .up, .kpi .v .down { gap: 10px; font-size: 12px; font-weight: 600; }
+  .kpi .v .up svg, .kpi .v .down svg { width: 16px; height: 16px; color: var(--text, #1a1b1e); }
+}
+@media (min-width: 901px) {
+  .top-controls:has(.combo) .settings-btn { width: auto; white-space: nowrap; flex: none; }
+  section.card[aria-labelledby="ch-h"]:not(.cc) .chips .sw, section.card[aria-labelledby="ch-h"]:not(.cc) .chips b { margin: 0; }
+}
