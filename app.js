@@ -46,7 +46,7 @@
 
   const S = {
     mobileMenu: false, protoOpen: false, menuCollapsed: lsGet("stoa.menu") === "collapsed",
-    q: "", service: "All", region: "All", page: 1, per: 10, mkOnly: false, attOpenStore: true, alertFilter: "all", ordFilter: "All",
+    q: "", service: "All", region: "All", page: 1, per: 10, mkOnly: false, attOpenStore: true, alertFilter: "all", agClosed: {}, sas: null, sasTy: null, ordFilter: "All",
     so: {}, sort: { k: null, d: null }, day: 0, chart: "collapsed", curId: 2, tab: "Capacity", stack: [], hl: -1, reopened: {},
     app: { prot: String(D.account.protect), th: D.thresholds.map(t => String(t[1])), thp: D.thresholds.map(t => t[3]), shw: D.thresholds.map(t => t[5]), touched: false },
     st: null, setBase: null, storeSet: { 2: { perFte: "150", norm: "1.2" } }, dp: {}, fp: {},  ss: null, ssBase: null,
@@ -66,7 +66,7 @@
     if (r === "r24/signin-validation" || r === "r24/signin-error") return Object.assign(P, { page: "signin", sstate: r.slice(11) });
     if (r === "r24/signin-mobile") return Object.assign(P, { page: "signin-mobile" });
     if (/^r19\/(default|collapsed|one|one-collapsed|zero)$/.test(r)) return Object.assign(P, { key: r.slice(4) });
-    const allD = { "r19/alerts-drawer": "alerts", "r20/thresholds": "notif", "r55/account-settings": "account", "r21/restriction": "restriction", "r6/main": null };
+    const allD = { "r19/alerts-drawer": "alerts", "r20/thresholds": "notif", "r55/account-settings": "account", "r21/restriction": "restriction", "r19/store-alerts": "sas", "r6/main": null };
     if (r in allD) return Object.assign(P, { drawer: allD[r] });
     if (r === "r6/main-no-marketplaces") return Object.assign(P, { noMk: true });
     if (r === "r2/no-marketplaces") return Object.assign(P, { page: "store", id: 2, chart: "collapsed", noMk: true });
@@ -464,11 +464,17 @@
   const alertHint = { "Reopen": "Store will take orders again", "Set pickers (FTE)": "Choose how many pickers work each shift", "Review": "Open the store and see the card behind this notification", "Manage": "Open the store and see the card behind this notification", "Add picker": "Open the store to add a picker" };
   function alertBtn(a, id) { return `<button class="act" data-act="alert" title="${alertHint[a.a] || ""}" data-a="${a.a}" data-id="${id}" data-ty="${a.type}" data-tt="${a.t.replace(/"/g, "&quot;")}">${a.a}</button>`; }
   const alertsOnly = n => n === 0 ? "No notifications" : `${n} notification${n === 1 ? "" : "s"}`;
-  const alertCount = l => { const n = l.length; if (!n) return "No notifications"; const m = new Set(l.map(a => a.s.split(" · ")[0])).size; return `${n} notification${n === 1 ? "" : "s"} · ${m} store${m === 1 ? "" : "s"}`; };
+  const sName = a => a.s.split(" · ")[0];
+  const storeGroups = l => { const m = new Map(); l.forEach(a => { const k = sName(a); if (!m.has(k)) m.set(k, []); m.get(k).push(a); }); return [...m].map(([name, items]) => ({ name, items, top: items[0], p: items.some(a => a.p === "high") ? "high" : items.some(a => a.p === "med") ? "med" : "low" })); };
+  const alertCount = l => alertsOnly(l.length);
+  const grpTitle = g => { const t = g.top.a === "Manage" ? Object.assign({}, g.top, { a: "Review" }) : g.top; return { t, label: g.top.t.replace(/, norm [\d.]+/, "").replace(/ in \d+ h$/, "") + (g.items.length > 1 ? " · +" + (g.items.length - 1) + " more" : "") }; };
+  const grpRow = (g, drawer) => { const { t, label } = grpTitle(g), id = idByName(g.name), a0 = g.top, kind = a0.s.split(" · ").slice(2).join(" · ");
+    const btn = drawer && t.a !== "Reopen" ? `<button class="act" data-act="sas-open" data-name="${g.name.replace(/"/g, "&quot;")}" data-ty="${a0.type}">Review</button>` : alertBtn(t, id);
+    return `<div class="alert-row ${a0.restricted && drawer ? "rs" : ""}"><span class="ico ${g.p}">${prioIcon[g.p]}</span><div class="txt"><b title="${label}">${label}</b>${alertStore(g.name, drawer ? kind : "")}</div>${btn}</div>`; };
   function attention(list, open, count, ctxId) {
     const badge = count > 0 ? alertCount(list) : alertsOnly(0);
-    const body = !open ? "" : count === 0 ? `<p class="empty ok">${I.check}<span>${ctxId === undefined ? "All stores are within limits." : "This store is within limits."}</span></p>` : `<div class="att-list">${list.slice(0, 3).map(a0 => { const a = a0.a === "Manage" ? Object.assign({}, a0, { a: "Review" }) : a0; return `<div class="alert-row"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b title="${a.t}">${a.t}</b>${ctxId !== undefined ? (a.s ? `<span title="${a.s}">${a.s}</span>` : "") : alertStore(a.s.split(" · ")[0], "")}</div>${alertBtn(a, ctxId !== undefined ? ctxId : idByName(a.s.split(" · ")[0]))}</div>`; }).join("")}</div>`;
-    return `<section class="card" aria-label="Needs attention"><div class="att-head">${count === 0 ? `<div class="toggle static"><h5 id="att-h">${badge}</h5></div>` : `<button class="toggle" data-act="att-toggle" aria-expanded="${open}">${open ? I.down : I.right}<h5 id="att-h">${ctxId === undefined ? badge : alertsOnly(count)}</h5></button>`}${count >= 3 ? (ctxId !== undefined ? `<button class="link" data-act="store-alerts" data-id="${ctxId}">View all</button>` : '<button class="link" data-act="alerts">View all</button>') : ""}</div>${body}</section>`;
+    const body = !open ? "" : count === 0 ? `<p class="empty ok">${I.check}<span>${ctxId === undefined ? "All stores are within limits." : "This store is within limits."}</span></p>` : `<div class="att-list">${ctxId === undefined ? storeGroups(list).slice(0, 3).map(g => grpRow(g, false)).join("") : list.slice(0, 3).map(a0 => { const a = a0.a === "Manage" ? Object.assign({}, a0, { a: "Review" }) : a0; return `<div class="alert-row"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b title="${a.t}">${a.t}</b>${a.s ? `<span title="${a.s}">${a.s}</span>` : ""}</div>${alertBtn(a, ctxId)}</div>`; }).join("")}</div>`;
+    return `<section class="card" aria-label="Needs attention"><div class="att-head">${count === 0 ? `<div class="toggle static">${I.down}<h5 id="att-h">${badge}</h5></div>` : `<button class="toggle" data-act="att-toggle" aria-expanded="${open}">${open ? I.down : I.right}<h5 id="att-h">${ctxId === undefined ? badge : alertsOnly(count)}</h5></button>`}${count >= 3 ? (ctxId !== undefined ? `<button class="link" data-act="store-alerts" data-id="${ctxId}">View all</button>` : '<button class="link" data-act="alerts">View all</button>') : ""}</div>${body}</section>`;
   }
 
   // ---------- All stores ----------
@@ -639,11 +645,26 @@
   const savedAlert = (title, msg, extra) => `<div class="alert-box green saved" role="status"><svg class="al-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><div><b>${title}</b><p>${msg}</p>${extra || ""}</div></div>`;
 
   // Notifications drawer ("Needs attention") with a Settings button (opens Notification settings)
+  const GRP = [["high", "Critical"], ["med", "Warning"], ["low", "Low"]];
   function alertsDrawer() {
-    const act = activeAlerts(), list = act.filter(a => S.alertFilter === "all" || a.type === S.alertFilter);
+    const act = activeAlerts(), list = act.filter(a => S.alertFilter === "all" || a.type === S.alertFilter), groups = storeGroups(list);
+    const sec = GRP.map(([p, lbl]) => { const g = groups.filter(x => x.p === p); if (!g.length) return ""; const open = !S.agClosed[p];
+      return `<section class="ag"><button type="button" class="ag-h" data-act="ag-toggle" data-p="${p}" aria-expanded="${open}" aria-controls="ag-${p}">${open ? I.down : I.right}<span>${lbl} · ${g.length} store${g.length === 1 ? "" : "s"}</span></button>${open ? `<div id="ag-${p}">${g.map(x => grpRow(x, true)).join("")}</div>` : ""}</section>`; }).join("");
     return drawerShell(alertCount(act), `<div class="body"><div class="pills" role="group" aria-label="Notification type">${D.alertTypes.map(([k, l]) => `<button class="pill ${S.alertFilter === k ? "on" : ""}" aria-pressed="${S.alertFilter === k}" data-act="afilter" data-k="${k}">${S.alertFilter === k ? svg('<path d="m5 12 5 5 9-10"/>', 14, 2.5) : ""}${l}</button>`).join("")}</div>
-      ${list.map(a => `<div class="alert-row ${a.restricted ? "rs" : ""}"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b>${a.t}</b>${alertStore(a.s.split(" · ")[0], a.s.split(" · ").slice(1).join(" · "))}</div>${a.restricted ? '<span class="restricted">RESTRICTED</span>' : ""}${alertBtn(a, idByName(a.s.split(" · ")[0]))}</div>`).join("") || '<p class="empty">No notifications of this type</p>'}</div>`,
+      ${sec || '<p class="empty">No notifications of this type</p>'}</div>`,
       "", "Needs attention", `<button class="settings-btn ns-btn" data-act="notif-settings">${I.gear}<span>Settings</span></button>`);
+  }
+
+  // All stores: Review in the notifications drawer opens this store's alerts, clicked issue first
+  function storeAlertsSas() {
+    const groups = storeGroups(activeAlerts()), g = groups.find(x => x.name === S.sas) || groups[0];
+    if (!g) return drawerShell("Store alerts", '<div class="body"><p class="empty">No notifications right now</p></div>');
+    const top = g.items.find(a => a.type === S.sasTy) || g.top, rest = g.items.filter(a => a !== top), id = idByName(g.name);
+    const parts = top.s.split(" · "), sub = a => a.type === "prod" ? [ "Slow preparation", a.t ] : a.type === "fcslot" ? [ a.t.replace("Slot forecast", "Forecast").replace("vs capacity", "over capacity"), "11:00–12:00" ] : /^Slot approaching/.test(a.t) ? [ a.t.replace(/Slot approaching capacity (\d+%).*/, "Slot $1 full"), a.t.split(" · ")[1] || "" ] : [ a.t, "" ],
+      line = a => { const [h, d] = sub(a); return `<div class="alert-row"><span class="ico ${a.p}">${prioIcon[a.p]}</span><div class="txt"><b>${h}</b>${d ? `<span>${d}</span>` : ""}</div>${alertBtn(a, id)}</div>`; };
+    return drawerShell("Store alerts", `<div class="body sas"><h3 class="sas-n">${g.name}</h3><p class="sas-k">${parts.slice(2).join(" · ")}</p>
+      ${line(top)}${rest.length ? `<h6 class="sas-h">Also at this store (${rest.length})</h6>${rest.map(line).join("")}` : ""}</div>`,
+      groups.length > 1 ? '<footer class="sas-f"><button type="button" class="btn filled" data-act="sas-next">Next store</button></footer>' : "", "Store alerts · " + g.name);
   }
 
   // Store page: "View all" opens this store's notifications only (no other stores)
@@ -771,6 +792,7 @@
   function drawerFor(P) {
     switch (P.drawer) {
       case "alerts": return alertsDrawer();
+      case "sas": return storeAlertsSas();
       case "salerts": return storeAlertsDrawer(P);
       case "account": case "notif": case "snotif": return settingsDrawer(P);
       case "store": return storeSettingsDrawer(P);
@@ -876,6 +898,9 @@
       case "timeslot": push(); go(slotRoute(P.id, +t.dataset.i)); break;
       case "update-shift": push(); go(fteRoute(P.id, +t.dataset.s)); break;
       case "tab": S.tab = t.dataset.t; renderDrawer(); break;
+      case "ag-toggle": S.agClosed[t.dataset.p] = !S.agClosed[t.dataset.p]; renderDrawer(); break;
+      case "sas-open": S.sas = t.dataset.name; S.sasTy = t.dataset.ty; push(); go("r19/store-alerts"); break;
+      case "sas-next": { const g = storeGroups(activeAlerts().filter(a => S.alertFilter === "all" || a.type === S.alertFilter)), i = g.findIndex(x => x.name === S.sas), n = g[(i + 1) % g.length]; S.sas = n.name; S.sasTy = n.top.type; renderDrawer(); break; }
       case "afilter": S.alertFilter = t.dataset.k; renderDrawer(); break;
       case "close": closeDrawer(P); break;
       case "rs-toggle": S.rsOn = !S.rsOn; renderDrawer(); break;

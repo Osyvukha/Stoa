@@ -1289,3 +1289,26 @@ table.stores thead th, table.stores.st2 thead th, table.stores.st2.has-mk thead 
   .top-controls:has(.combo) .settings-btn { width: auto; white-space: nowrap; flex: none; }
   section.card[aria-labelledby="ch-h"]:not(.cc) .chips .sw, section.card[aria-labelledby="ch-h"]:not(.cc) .chips b { margin: 0; }
 }
+
+/* Grouped notifications: View all drawer groups and Store alerts drawer */
+.ag { margin-top: 16px; }
+.ag-h { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 4px 0; margin-bottom: 8px; font: inherit; font-weight: 700; font-size: 16px; color: var(--text); cursor: pointer; text-align: left; }
+.ag-h:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+.sas-n { font-size: 16px; font-weight: 600; margin: 16px 0 4px; }
+.sas-k { color: var(--dimmed); margin: 0 0 24px; }
+.sas-h { font-size: 14px; font-weight: 700; margin: 24px 0 8px; }
+.sas-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.sas-row .txt { flex: 1; min-width: 0; }
+.sas-row .act { margin-left: auto; border: 1px solid var(--border); background: var(--white); border-radius: 6px; font-weight: 700; font-size: 14px; padding: 0 16px; height: 36px; }
+.sas-f { display: flex; justify-content: flex-end; padding: 16px 20px; border-top: 1px solid var(--border); margin-top: auto; }
+.drawer .body.sas { flex: 1; }
+.toggle.static { cursor: default; }
+.sas-n { color: var(--text); }
+/* Figma text red for deltas and over-capacity values */
+.down, .pos { color: #da150b; }
+.sas-row .txt .t, .sas-row .txt .d { display: block; }
+.sas-row .txt .d { font-size: 12px; color: var(--dimmed); margin-top: 6px; }
+.drawer .sas .alert-row { margin-bottom: 8px; }
+.sas-k { margin-bottom: 24px; }
+.drawer .sas .alert-row { background: var(--teal-light); }
+.drawer .sas .alert-row .txt span { color: #005555; }
