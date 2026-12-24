@@ -1,0 +1,84 @@
+body { background: #f7f8f9; }
+.shell { display: flex; min-height: 100vh; }
+.menu { width: 240px; flex: none; background: var(--mantine-color-brand-7); color: #fff; }
+.menu.collapsed { width: 72px; }
+.menu.collapsed .nav { width: 40px; height: 36px; margin: 0 auto; padding: 0; justify-content: center; border-left: 0; border-radius: 4px; }
+.menu.collapsed .nav .mantine-NavLink-section { margin: 0; }
+.menu.collapsed .nav .mantine-NavLink-body { display: none; }
+.nav { color: #fff; border-left: 3px solid transparent; }
+.nav:hover { background: rgba(255,255,255,.08); }
+.nav[data-active], .nav[data-active]:hover { background: rgba(255,255,255,.12); color: #fff; border-left-color: #fff; }
+.main { flex: 1; min-width: 0; }
+.main .mantine-Paper-root { min-width: 0; }
+.head { background: #fff; }
+.page-x { padding-inline: 80px; }
+.kpis { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; }
+.slot-table th { height: 42px; font-weight: 700; }
+.signin { display: grid; grid-template-columns: 4fr 5fr; min-height: 100vh; }
+@media (max-width: 1100px) { .page-x { padding-inline: 20px; } .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .signin { grid-template-columns: minmax(0, 1fr); } .signin .si-left { display: none; } }
+
+.si-mlogo { display: none; }
+@media (max-width: 760px) { .si-mlogo { display: block; } }
+.plot { position: relative; display: grid; margin-top: 10px; height: 115px; }
+.paged .plot { height: 134px; }
+.plot::after { content: ""; position: absolute; left: 0; right: 0; top: 94px; height: 1px; background: #e8ebed; pointer-events: none; }
+.plot .slot { position: relative; justify-self: center; width: 100%; max-width: 100px; min-width: 0; }
+.plot .slot::before { content: ""; position: absolute; inset: 14px 0 auto; height: 80px; border-radius: 8px; }
+.plot .slot:hover::before, .plot .slot:focus-visible::before { background: #fbfdfc; }
+.plot .bars { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 94px; margin-bottom: 4px; }
+.plot .bars i { display: block; width: 24px; max-width: 33.333%; border-radius: 3px 3px 0 0; }
+.plot .slot p { line-height: 17px; white-space: nowrap; overflow: hidden; }
+.tip { font-size: 14px; line-height: 21.7px; }
+.tip div { display: flex; align-items: center; }
+.tip i { box-sizing: border-box; width: 10px; height: 10px; margin-right: 11px; border: 1px solid; border-radius: 2px; }
+.tip b { margin-left: auto; font-weight: 600; }
+.menu:not(.collapsed) .nav { width: 220px; height: 40px; margin: 0 10px; padding: 0 12px; border: 0; border-radius: 8px; position: relative; }
+.menu:not(.collapsed) .nav[data-active]::before { content: ""; position: absolute; left: -6px; top: 0; width: 3px; height: 40px; background: #fff; border-radius: 0 2px 2px 0; }
+.menu-label { padding: 0 22px; line-height: 24px; }
+.menu-rule { margin: 4px 0; }
+.menu-lang { height: 40px; padding: 0 22px; }
+.si-card .mantine-Title-root { color: var(--mantine-color-brand-7); }
+@media (max-width: 760px) { .signin { background: var(--mantine-color-brand-7); align-content: center; } .signin .si-form { padding: 16px; } }
+.slot-table tbody td { height: 59px; }
+.phone { flex-direction: column; }
+.phone .main { flex: 1 0 auto; }
+.topbar { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; background: var(--mantine-color-brand-7); color: #fff; }
+.menu-drawer { background: var(--mantine-color-brand-7); }
+.menu-drawer .menu { width: 100%; min-height: 100%; }
+.menu-drawer .menu:not(.collapsed) .nav { width: 240px; }
+@media (max-width: 760px) {
+  .slot-table tbody td:first-child { white-space: nowrap; }
+  .chart .mantine-Group-root > .mantine-Group-root { row-gap: 0; }
+  .main .mantine-Table-td .mantine-Badge-root { min-width: max-content; }
+  .mantine-Drawer-body .mantine-Button-root { flex-shrink: 0; }
+}
+@media (max-width: 760px) {
+  .controls { width: 100%; }
+  .controls .date { flex: 1; width: auto; min-width: 0; }
+}
+/* phones: one swipeable row, edge to edge; the next card peeks in to show there is more */
+@media (max-width: 760px) {
+  .kpis { display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+    margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; scrollbar-width: none; }
+  .kpis::-webkit-scrollbar { display: none; }
+  .kpis > * { flex: 0 0 43%; scroll-snap-align: start; }
+  /* the best store's name can be long: this card is as wide as its text, up to the screen */
+  .kpis > .kpi-wide { flex-basis: auto; min-width: 43%; max-width: 100%; }
+  .kpi-wide p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* values sit on one line across the row, however many lines a card title takes */
+.kpis > * { display: flex; flex-direction: column; }
+.kpi-value { margin-top: auto; }
+/* phones: the two store filters share one line */
+@media (max-width: 760px) { .filter { flex: 1 1 calc(50% - 5px); width: auto; min-width: 0; } }
+/* the store name stays put while the other columns scroll sideways */
+.stores-table th:first-child, .stores-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--mantine-color-body); }
+.stores-table tbody tr:hover td:first-child { background: var(--table-highlight-on-hover-color); }
+@media (max-width: 760px) {
+  .stores-table th:first-child, .stores-table td:first-child { width: 150px; min-width: 150px; max-width: 150px; }
+}
+/* time slots: the slot time stays put; a shift row spans the table, so only its label sticks */
+.slot-table th:first-child, .slot-table tbody td:first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; background: var(--mantine-color-body); }
+.slot-table tbody tr:hover td:first-child:not([colspan]) { background: var(--table-highlight-on-hover-color); }
+.slot-table td[colspan] > button { position: sticky; left: var(--table-horizontal-spacing); }

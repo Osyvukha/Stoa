@@ -1,0 +1,89 @@
+import { useState } from "react";
+import { useMediaQuery } from "@mantine/hooks";
+import { Paper, Group, Stack, Text, Title, Anchor, TextInput, Select, ActionIcon, Table, Badge, Progress, Pagination, SimpleGrid, UnstyledButton, ScrollArea } from "@mantine/core";
+import { IconSearch, IconChevronDown, IconChevronRight, IconChevronUp, IconSelector } from "@tabler/icons-react";
+import { PageHead, Body, Kpis, Gear, DateSelect } from "./Shell.jsx";
+import { Prio } from "./Notifications.jsx";
+import { go, bump, useApp, storeRoute } from "./store.js";
+import { c } from "./theme.js";
+import { D, ALL, DAYF, NOMK, signed, pct, rowView, matches, sortRows, ordersOf, closedN, mkLimit, activeAlerts, sName } from "./model.js";
+
+export const groups = list => { const m = new Map(); list.forEach(a => { const k = sName(a); if (!m.has(k)) m.set(k, []); m.get(k).push(a); }); return [...m].map(([name, items]) => ({ name, items })); };
+export const countLabel = l => (l.length === 0 ? "No notifications" : `${l.length} notification${l.length === 1 ? "" : "s"}`) + (l.length ? ` · ${new Set(l.map(sName)).size} store${new Set(l.map(sName)).size === 1 ? "" : "s"}` : "");
+export const idByName = n => ALL.findIndex(s => s.name === n);
+
+export function MkBadge({ s }) {
+  if (NOMK.includes(s.id)) return <Badge color="gray" c="black">No marketplaces</Badge>;
+  const n = closedN(s), tip = `Marketplaces close above ${mkLimit()}% full. Change in Settings`;
+  if (n === "all") return <Badge color="red" c={c.red} bg={c.redBg} title={tip}>Closed</Badge>;
+  if (n) return <Badge c={c.orange} bg={c.orangeBg} title={tip}>Closed for {n} {n === 1 ? "slot" : "slots"}</Badge>;
+  return <Badge c={c.green} bg={c.greenBg}>Open</Badge>;
+}
+
+const COLS = [["name", "Store"], ["mk", "Marketplaces"], ["use", "Capacity use"], ["fc", "Orders forecast"], ["prep", "Prep, min/item"], ["earn", "Orders vs target"]];
+
+export default function AllStores({ route }) {
+  const S = useApp();
+  const variant = route.startsWith("r19/") ? route.slice(4) : "default";
+  // notifications start collapsed on phones
+  const small = useMediaQuery("(max-width: 760px)", undefined, { getInitialValueInEffect: false });
+  const [open, setOpen] = useState(!small && !variant.includes("collapsed"));
+  const [q, setQ] = useState(S.q || "");
+  const act = activeAlerts(), list = variant.startsWith("one") ? act.slice(0, 1) : variant === "zero" ? [] : act;
+  const region = S.region || "All", per = S.per || 10;
+  const rows = ALL.filter(s => matches(s) && (region === "All" || s.region === region));
+  const pages = Math.max(1, Math.ceil(rows.length / per)), page = Math.min(S.page || 1, pages), from = (page - 1) * per;
+  const shown = sortRows(rows.map(rowView)).slice(from, from + per);
+  const set = patch => { Object.assign(S, patch); bump(); };
+  const sort = k => { const d = S.sort.k !== k ? "asc" : S.sort.d === "asc" ? "desc" : null; set({ sort: { k: d ? k : null, d }, page: 1 }); };
+  const search = () => set({ q, page: 1 });
+  const df = DAYF[S.day];
+  const dd = (i, f) => { if (!S.day) return D.kpisAll[i][2]; const h = D.hash("kpi" + S.day + i), n = (h % 9) - 3 || 1; return f ? signed(n * .5) : signed(n) + "%"; };
+  const kpis = [["Capacity use", Math.min(99, Math.round(82 * df * (S.service === "Collect" ? .85 : 1))) + "%", dd(0), 1], ["Forecast vs capacity", signed(12 + Math.round((df - 1) * 80)) + "%", dd(1), 1],
+    ["Orders vs target", signed(-10 + Math.round((df - 1) * 40)) + "%", dd(2), 1], [D.kpisAll[4][0], Math.round(751 * df) + " orders yesterday", "", 1]];
+  return <>
+    <PageHead title="Capacity overview" controls={<><DateSelect S={S} onChange={day => set({ day })} /><Gear label="Account settings" onClick={() => go("r55/account-settings")} /></>}>
+      <Kpis items={kpis} day={S.day} /></PageHead>
+    <Body>
+      {list.length > 0 && <Paper>
+        <Group justify="space-between">
+          <UnstyledButton onClick={() => setOpen(!open)} aria-expanded={open}><Group gap="xs">{open ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}<Title order={5} c="black">{countLabel(list)}</Title></Group></UnstyledButton>
+          {groups(list).length >= 3 && <Anchor component="button" size="sm" onClick={() => go("r19/alerts-drawer")}>View all</Anchor>}
+        </Group>
+        {open && <SimpleGrid cols={{ base: 1, md: 3 }} mt="sm" spacing="xs">{groups(list).slice(0, 3).map(g => { const id = idByName(g.name); return <Paper key={g.name} bg={c.bg} p="xs">
+          <Group justify="space-between" align="flex-start" wrap="nowrap"><div><Text size="sm" fw={700}>{g.name}</Text><Text size="xs" c="dimmed">{ALL[id]?.sub}</Text></div>
+            <Anchor component="button" size="sm" onClick={() => go(storeRoute(id))} aria-label={"View " + g.name}>View</Anchor></Group>
+          <Group gap="xs" mt="xs">{g.items.slice(0, 3).map(a => <Group key={a.t} gap={4} wrap="nowrap"><Prio p={a.p} /><Text size="xs">{a.c}</Text></Group>)}{g.items.length > 3 && <Text size="xs">+{g.items.length - 3} more</Text>}</Group>
+        </Paper>; })}</SimpleGrid>}
+      </Paper>}
+      <Paper>
+        <Stack gap="sm">
+          <Title order={5} c="black">{ALL.length} stores</Title>
+          <Group gap="xs">
+            <TextInput style={{ flex: 1, minWidth: 180 }} placeholder="Search store name or ID" aria-label="Search store name or ID" value={q} onChange={e => setQ(e.currentTarget.value)} onKeyDown={e => e.key === "Enter" && search()} />
+            <ActionIcon variant="outline" size="input-sm" aria-label="Search" onClick={search}><IconSearch size={18} /></ActionIcon>
+            <Select w={190} className="filter" searchable aria-label="City/town" data={D.regions.map(r => ({ value: r, label: "City/town: " + r }))} value={region} allowDeselect={false} onFocus={e => e.currentTarget.select()} onChange={v => set({ region: v, page: 1 })} nothingFoundMessage="No cities or towns found" />
+            <Select w={190} className="filter" aria-label="Service" data={["All", "Fast delivery", "Same day", "Next day", "Collect"].map(x => ({ value: x, label: "Service: " + x }))} value={S.service} allowDeselect={false} onChange={v => set({ service: v, page: 1 })} />
+          </Group>
+          <Table.ScrollContainer minWidth={860}><Table className="stores-table" highlightOnHover>
+            <Table.Thead><Table.Tr>{COLS.map(([k, label]) => { const d = S.sort.k === k ? S.sort.d : null, I = d === "asc" ? IconChevronUp : d === "desc" ? IconChevronDown : IconSelector;
+              return <Table.Th key={k} aria-sort={d === "asc" ? "ascending" : d === "desc" ? "descending" : "none"}><UnstyledButton onClick={() => sort(k)}><Group gap={6} wrap="nowrap"><Text size="sm" fw={700}>{label}</Text><I size={14} /></Group></UnstyledButton></Table.Th>; })}</Table.Tr></Table.Thead>
+            <Table.Tbody>{shown.map(s => { const p = s.cap ? pct(s.used, s.cap) : 0; return <Table.Tr key={s.id}>
+              <Table.Td><Anchor component="button" size="sm" ta="left" onClick={() => go(storeRoute(s.id))}>{s.name}</Anchor><Text size="xs" c="dimmed">{s.sub}</Text></Table.Td>
+              <Table.Td><MkBadge s={s} /></Table.Td>
+              <Table.Td w={180}>{s.cap ? <><Text size="sm">{s.used} of {s.cap} · {p}%</Text><Progress value={p} size="xs" mt={4} color={p >= 90 ? c.red : "brand"} w={140} /></> : <Text size="sm" c="dimmed">No capacity</Text>}</Table.Td>
+              <Table.Td><Text size="sm">{s.forecast}</Text><Text size="xs" c={s.vs >= 10 ? c.orange : "dimmed"}>{s.vs === null ? "No capacity" : `${signed(s.vs)}% capacity`}</Text></Table.Td>
+              <Table.Td c={activeAlerts().some(a => a.type === "prod" && sName(a) === s.name) ? c.red : undefined}>{s.prep ? s.prep.toFixed(1) : "—"}</Table.Td>
+              <Table.Td>{s.cap ? (s.id === 2 ? "438 / 490" : ordersOf(s).join(" / ")) : "—"}</Table.Td></Table.Tr>; })}
+              {!shown.length && <Table.Tr><Table.Td colSpan={6} ta="center" py="xl">No stores match the filters</Table.Td></Table.Tr>}</Table.Tbody>
+          </Table></Table.ScrollContainer>
+          <Group justify="space-between">
+            <Text size="xs" c="dimmed">{shown.length ? `${from + 1}–${from + shown.length} of ${rows.length}` : `0 of ${rows.length}`}</Text>
+            <Group><Pagination size="sm" total={pages} value={page} onChange={p => set({ page: p })} />
+              <Group gap="xs"><Text size="xs" c="dimmed">Per page</Text><Select size="xs" w={70} data={["10", "25"]} value={String(per)} allowDeselect={false} aria-label="Per page" onChange={v => set({ per: +v, page: 1 })} /></Group></Group>
+          </Group>
+        </Stack>
+      </Paper>
+    </Body>
+  </>;
+}
