@@ -12,7 +12,8 @@ function parse(r) {
   let m;
   if (["orders", "picking", "couriers"].includes(r)) return { page: r };
   if ((m = r.match(/^r24\/signin(?:-(validation|error|mobile))?$/))) return { page: "signin", state: m[1] };
-  const all = { "r19/alerts-drawer": "alerts", "r20/thresholds": "notif", "r55/account-settings": "account" };
+  const all = { "r19/alerts-drawer": "alerts", "r20/thresholds": "notif", "r55/account-settings": "account", "r21/pick": "restriction" };
+  if (r === "r20/from-list") return { page: "all", drawer: "notif", base: "r19/default", back: "r19/alerts-drawer" };
   if (r in all) return { page: "all", drawer: all[r], base: "r19/default" };
   const fx = { "r2/collapsed": { id: 2 }, "r2/expanded": { id: 2, chart: "expanded" }, "r2/half-hour": { id: 2, chart: "expanded", half: true }, "r2/collect": { id: 2, svc: "Collect" }, "r2/closed": { id: 1 },
     "r2/no-marketplaces": { id: 2, noMk: true }, "r2/timeslot": { id: 2, drawer: "timeslot", slot: 4 }, "r2/store-settings": { id: 2, drawer: "store" }, "r21/restriction": { id: 2, drawer: "restriction" } };
@@ -33,17 +34,18 @@ export default function App() {
     const t = { orders: "Orders", picking: "In-store picking", couriers: "Couriers" }[P.page];
     return <Shell active={P.page}><PageHead title={t} /><Body><Text c="dimmed">Placeholder. This page is not designed in Figma yet.</Text></Body></Shell>;
   }
-  const close = () => go(P.page === "store" ? storeRoute(P.id) : "r19/default");
+  const close = () => go(P.back || (P.page === "store" ? storeRoute(P.id) : "r19/default"));
   const settings = () => go(P.id === 2 ? "r2/store-settings" : `store/${P.id}/settings`);
+  const slotTo = i => go(P.id === 2 && i === 4 ? "r2/timeslot" : `store/${P.id}/timeslot/${i}`);
   return <Shell>
     {P.page === "store"
-      ? <StorePage key={`${P.id}-${P.chart}-${P.half}`} {...P} onEdit={(m, i, kind) => setEdit({ m, i, kind })} onSettings={settings} onSlot={i => go(P.id === 2 && i === 4 ? "r2/timeslot" : `store/${P.id}/timeslot/${i}`)} />
+      ? <StorePage key={`${P.id}-${P.chart}-${P.half}`} {...P} onEdit={(m, i, kind) => setEdit({ m, i, kind })} onSettings={settings} onSlot={slotTo} />
       : <AllStores key={P.drawer ? "base" : route} route={P.base || route} />}
     {P.drawer === "alerts" && <AlertsDrawer onClose={close} />}
     {(P.drawer === "account" || P.drawer === "notif") && <SettingsDrawer key={P.drawer} account={P.drawer === "account"} onClose={close} />}
     {P.drawer === "store" && <StoreSettingsDrawer id={P.id} onClose={close} />}
-    {P.drawer === "restriction" && <RestrictionDrawer onClose={close} />}
-    {P.drawer === "timeslot" && <TimeslotDrawer id={P.id} slot={P.slot} noMk={P.noMk} onClose={close} />}
+    {P.drawer === "restriction" && <RestrictionDrawer key={P.id ?? "pick"} id={P.id} onClose={close} />}
+    {P.drawer === "timeslot" && <TimeslotDrawer id={P.id} slot={P.slot} noMk={P.noMk} onClose={() => { close(); setTimeout(() => document.querySelector(`[data-slot="${P.slot}"]`)?.focus(), 350); }} onStoreSettings={settings} editing={!!edit} onEdit={(m, i, kind) => setEdit({ m, i, kind })} onSlot={slotTo} />}
     {edit && <EditModal edit={edit} onClose={() => setEdit(null)} />}
   </Shell>;
 }

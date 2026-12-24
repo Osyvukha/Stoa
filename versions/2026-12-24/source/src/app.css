@@ -20,13 +20,18 @@ body { background: #f7f8f9; }
 
 .si-mlogo { display: none; }
 @media (max-width: 760px) { .si-mlogo { display: block; } }
-.plot { position: relative; display: grid; margin-top: 10px; height: 115px; }
+.plot { position: relative; display: grid; margin-top: 10px; height: 115px; padding-left: 36px; }
 .paged .plot { height: 134px; }
-.plot::after { content: ""; position: absolute; left: 0; right: 0; top: 94px; height: 1px; background: #e8ebed; pointer-events: none; }
+.plot .tick { position: absolute; left: 36px; right: 0; height: 1px; background: #e8ebed; pointer-events: none; z-index: 1; }
+.plot .tick span { position: absolute; right: 100%; top: -8px; width: 36px; padding-right: 8px; text-align: right; font-size: 12px; line-height: 17px; color: var(--mantine-color-dimmed); }
+.plot.swipe { display: block; }
+.plot .strip { position: absolute; inset: 0 0 0 36px; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.plot .strip::-webkit-scrollbar { display: none; }
+.plot .strip .slot { flex: 0 0 22.2%; padding: 0 5px; scroll-snap-align: start; }
 .plot .slot { position: relative; justify-self: center; width: 100%; max-width: 100px; min-width: 0; }
 .plot .slot::before { content: ""; position: absolute; inset: 14px 0 auto; height: 80px; border-radius: 8px; }
 .plot .slot:hover::before, .plot .slot:focus-visible::before { background: #fbfdfc; }
-.plot .bars { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 94px; margin-bottom: 4px; }
+.plot .bars { position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-end; height: 94px; margin-bottom: 4px; }
 .plot .bars i { display: block; width: 24px; max-width: 33.333%; border-radius: 3px 3px 0 0; }
 .plot .slot p { line-height: 17px; white-space: nowrap; overflow: hidden; }
 .tip { font-size: 14px; line-height: 21.7px; }
@@ -82,3 +87,10 @@ body { background: #f7f8f9; }
 .slot-table th:first-child, .slot-table tbody td:first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; background: var(--mantine-color-body); }
 .slot-table tbody tr:hover td:first-child:not([colspan]) { background: var(--table-highlight-on-hover-color); }
 .slot-table td[colspan] > button { position: sticky; left: var(--table-horizontal-spacing); }
+
+.slot-table tbody tr.shift-row td:first-child { background: #f7f8f9; }
+/* The drawer padding sits on the sticky header, body and footer, so scrolled content never shows above or below them */
+.drawer-frame.mantine-Drawer-content { padding: 0 !important; }
+.drawer-frame .mantine-Drawer-header { padding: 32px 32px 16px; z-index: 3; }
+.drawer-frame .mantine-Drawer-body { padding: 0 32px 32px; }
+.drawer-frame.drawer-footed .mantine-Drawer-body { padding-bottom: 0; }

@@ -23,7 +23,7 @@ window.DATA = {
   alerts: [
     { p: "high", type: "closed", c: "Closed", t: "Marketplaces closed 7 h (max 6 h)", s: "Calea Floreasca 133 · București · Darkstore", a: "Reopen" },
     { p: "high", type: "fte", c: "No capacity", t: "No capacity today", s: "Calea Floreasca 133 · București · Darkstore", a: "Review" },
-    { p: "med", type: "fc", c: "Day forecast", t: "Orders forecast 420 today, no capacity set", s: "Calea Floreasca 133 · București · Darkstore", a: "Review" },
+    { p: "med", type: "fc", c: "Day forecast", t: "Orders forecast 546 today, no capacity set", s: "Calea Floreasca 133 · București · Darkstore", a: "Review" },
     { p: "low", type: "tomorrow", c: "Tomorrow not set", t: "Capacity for tomorrow not set", s: "Calea Floreasca 133 · București · Darkstore", a: "Review" },
     { p: "high", type: "fte", c: "No capacity", t: "No capacity today", s: "Șos. Colentina 410 · București · Store", a: "Review" },
     { p: "high", type: "closed", c: "Closed", t: "Marketplaces closed 7 h (max 6 h)", s: "Șos. Colentina 410 · București · Store", a: "Reopen" },
@@ -61,7 +61,7 @@ window.DATA = {
     slots: [
       { r: "08:00–09:00", cap: 90, com: 65, av: 15, fc: 96 }, { r: "09:00–10:00", cap: 80, com: 58, av: 13, fc: 86 },
       { r: "10:00–11:00", cap: 60, com: 42, av: 0, fc: 64 }, { r: "11:00–12:00", cap: 70, com: 52, av: 10, fc: 84 },
-      { r: "12:00–13:00", cap: 80, com: 72, av: 2, fc: 58, internal: { "Same day": 43 }, market: { Wolt: 17, Bolt: 6, Glovo: 6 } },
+      { r: "12:00–13:00", cap: 80, com: 72, av: 2, fc: 58, internal: { "Same day": 43 }, market: { Wolt: 21, Glovo: 8 } },
       { r: "13:00–14:00", cap: 100, com: 60, av: 30, fc: 84 },
       { r: "14:00–15:00", cap: 80, com: 52, av: 20, fc: 70 }, { r: "15:00–16:00", cap: 70, com: 44, av: 22, fc: 62 }
     ],
@@ -98,7 +98,7 @@ window.DATA = {
   while (out.length < 260) {
     const name = streets[Math.floor(R() * streets.length)] + " " + (1 + Math.floor(R() * 320));
     if (used.has(name)) continue; used.add(name);
-    const city = RO_CITIES[Math.floor(R() * 6)], kind = R() < 0.38 ? "Hub" : "Store", roll = R();
+    const city = RO_CITIES[Math.floor(R() * 6)], kind = R() < 0.38 ? "Darkstore" : "Store", roll = R();
     const status = roll < 0.07 ? "CLOSED" : roll < 0.2 ? "IDLE" : "OPEN";
     const s = { id: out.length, name, region: city, kind, sub: city + " · " + kind, status };
     if (status === "CLOSED") { Object.assign(s, { fte: 0, cap: null, used: null, forecast: Math.round((200 + R() * 260) / 10) * 10, vs: null, prod: null }); }
@@ -142,7 +142,7 @@ window.DATA = {
       regions: ["Prague", "Brno", "Ostrava", "Plzeň", "Olomouc"],
       fixtures: ["Vinohradská 133", "Evropská 410", "Václavské náměstí 26", "Na Příkopě 45", "Wilsonova 200", "Žitná 300", "Karlovo náměstí 12", "Sokolovská 20", "Politických vězňů 266", "Revoluční 35"],
       streets: ["Italská", "Korunní", "Francouzská", "Seifertova", "Budějovická", "Olšanská", "Plzeňská", "Bělehradská", "Vodičkova", "Vršovická", "Nuselská", "Dejvická", "Patočkova", "Táborská", "Anglická", "Legerova", "Jeseniova", "Kolbenova", "Českomoravská", "Argentinská", "Žižkova", "Spálená", "Kamýcká", "Voctářova", "Na Poříčí"] },
-    be: { label: "Belgium", cur: "€", best: "Toison d'Or", money: v => "€" + v,
+    be: { label: "Belgium (OOS)", cur: "€", best: "Toison d'Or", money: v => "€" + v,
       regions: ["Brussels", "Antwerp", "Ghent", "Liège", "Charleroi"],
       fixtures: ["Chaussée d'Ixelles 133", "Avenue Louise 410", "Boulevard Anspach 26", "Rue Neuve 45", "Avenue de la Toison d'Or 200", "Chaussée de Waterloo 300", "Rue Royale 12", "Avenue de Tervueren 20", "Rue de la Loi 266", "Boulevard Lemonnier 35"],
       streets: ["Avenue de la Couronne", "Chaussée de Charleroi", "Rue Belliard", "Avenue Brugmann", "Rue du Midi", "Chaussée de Mons", "Avenue Churchill", "Rue Haute", "Avenue Rogier", "Chaussée de Haecht", "Rue de Stassart", "Place Flagey", "Avenue de Cortenbergh", "Rue Van Eyck", "Chaussée de Louvain", "Boulevard Poincaré", "Rue Blaes", "Rue de Flandre", "Boulevard Léopold II", "Avenue Molière", "Rue Dansaert", "Chaussée de Gand", "Rue des Palais", "Avenue Slegers", "Rue Gray"] }
@@ -153,6 +153,11 @@ window.DATA = {
   D.country = cc;
   const C = COUNTRIES[cc];
   D.cur = C.cur;
+  // Delivery partners per country: today's slots (Fast delivery, Same day) and later days (Next day).
+  const RO = { Wolt: .75, Glovo: .25 }, GR = { Wolt: .35, West: .15, Efood: .35, "Ortec (AB)": .15 }; // shares are demo values
+  D.partners = { ro: { today: RO, next: RO }, rs: { today: { Wolt: 1 }, next: { Ortec: 1 } }, gr: { today: GR, next: { "Ortec (AB)": 1 } } }[cc] || { today: RO, next: RO };
+  if (cc === "rs" || cc === "gr") D.timisoara.slots.forEach(s => { if (!s.market) return; const tot = Object.values(s.market).reduce((a, b) => a + b, 0), keys = Object.keys(D.partners.today); let left = tot;
+    s.market = Object.fromEntries(keys.map((k, i) => { const v = i === keys.length - 1 ? left : Math.round(tot * D.partners.today[k]); left -= v; return [k, v]; })); });
   // Decimal comma outside Romania (RO keeps today's display); money strings follow the country's currency placement.
   D.num = v => cc === "ro" ? String(v) : String(v).replace(".", ",");
   D.money = v => C.money(D.num(v));
