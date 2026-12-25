@@ -1,16 +1,16 @@
-body { background: #f7f8f9; }
+body { background: var(--stoa-bg); }
 .shell { display: flex; min-height: 100vh; }
-.menu { width: 240px; flex: none; background: var(--mantine-color-brand-7); color: #fff; }
+.menu { width: 240px; flex: none; background: var(--mantine-color-brand-7); color: var(--mantine-color-white); }
 .menu.collapsed { width: 72px; }
 .menu.collapsed .nav { width: 40px; height: 36px; margin: 0 auto; padding: 0; justify-content: center; border-left: 0; border-radius: 4px; }
 .menu.collapsed .nav .mantine-NavLink-section { margin: 0; }
 .menu.collapsed .nav .mantine-NavLink-body { display: none; }
-.nav { color: #fff; border-left: 3px solid transparent; }
-.nav:hover { background: rgba(255,255,255,.08); }
-.nav[data-active], .nav[data-active]:hover { background: rgba(255,255,255,.12); color: #fff; border-left-color: #fff; }
+.nav { color: var(--mantine-color-white); border-left: 3px solid transparent; }
+.nav:hover { background: var(--stoa-menu-hover); }
+.nav[data-active], .nav[data-active]:hover { background: var(--stoa-menu-active); color: var(--mantine-color-white); border-left-color: var(--mantine-color-white); }
 .main { flex: 1; min-width: 0; }
 .main .mantine-Paper-root { min-width: 0; }
-.head { background: #fff; }
+.head { background: var(--mantine-color-white); }
 .page-x { padding-inline: 80px; }
 .kpis { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; }
 .slot-table th { height: 42px; font-weight: 700; }
@@ -22,7 +22,7 @@ body { background: #f7f8f9; }
 @media (max-width: 760px) { .si-mlogo { display: block; } }
 .plot { position: relative; display: grid; margin-top: 10px; height: 115px; padding-left: 36px; }
 .paged .plot { height: 134px; }
-.plot .tick { position: absolute; left: 36px; right: 0; height: 1px; background: #e8ebed; pointer-events: none; z-index: 1; }
+.plot .tick { position: absolute; left: 36px; right: 0; height: 1px; background: var(--stoa-track); pointer-events: none; z-index: 1; }
 .plot .tick span { position: absolute; right: 100%; top: -8px; width: 36px; padding-right: 8px; text-align: right; font-size: 12px; line-height: 17px; color: var(--mantine-color-dimmed); }
 .plot.swipe { display: block; }
 .plot .strip { position: absolute; inset: 0 0 0 36px; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -30,7 +30,7 @@ body { background: #f7f8f9; }
 .plot .strip .slot { flex: 0 0 22.2%; padding: 0 5px; scroll-snap-align: start; }
 .plot .slot { position: relative; justify-self: center; width: 100%; max-width: 100px; min-width: 0; }
 .plot .slot::before { content: ""; position: absolute; inset: 14px 0 auto; height: 80px; border-radius: 8px; }
-.plot .slot:hover::before, .plot .slot:focus-visible::before { background: #fbfdfc; }
+.plot .slot:hover::before, .plot .slot:focus-visible::before { background: var(--stoa-hover); }
 .plot .bars { position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-end; height: 94px; margin-bottom: 4px; }
 .plot .bars i { display: block; width: 24px; max-width: 33.333%; border-radius: 3px 3px 0 0; }
 .plot .slot p { line-height: 17px; white-space: nowrap; overflow: hidden; }
@@ -39,7 +39,7 @@ body { background: #f7f8f9; }
 .tip i { box-sizing: border-box; width: 10px; height: 10px; margin-right: 11px; border: 1px solid; border-radius: 2px; }
 .tip b { margin-left: auto; font-weight: 600; }
 .menu:not(.collapsed) .nav { width: 220px; height: 40px; margin: 0 10px; padding: 0 12px; border: 0; border-radius: 8px; position: relative; }
-.menu:not(.collapsed) .nav[data-active]::before { content: ""; position: absolute; left: -6px; top: 0; width: 3px; height: 40px; background: #fff; border-radius: 0 2px 2px 0; }
+.menu:not(.collapsed) .nav[data-active]::before { content: ""; position: absolute; left: -6px; top: 0; width: 3px; height: 40px; background: var(--mantine-color-white); border-radius: 0 2px 2px 0; }
 .menu-label { padding: 0 22px; line-height: 24px; }
 .menu-rule { margin: 4px 0; }
 .menu-lang { height: 40px; padding: 0 22px; }
@@ -48,7 +48,7 @@ body { background: #f7f8f9; }
 .slot-table tbody td { height: 59px; }
 .phone { flex-direction: column; }
 .phone .main { flex: 1 0 auto; }
-.topbar { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; background: var(--mantine-color-brand-7); color: #fff; }
+.topbar { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; background: var(--mantine-color-brand-7); color: var(--mantine-color-white); }
 .menu-drawer { background: var(--mantine-color-brand-7); }
 .menu-drawer .menu { width: 100%; min-height: 100%; }
 .menu-drawer .menu:not(.collapsed) .nav { width: 240px; }
@@ -60,6 +60,12 @@ body { background: #f7f8f9; }
 }
 @media (max-width: 760px) {
   .controls { width: 100%; }
+  /* a back link reads before the date it sits under: title, link, date, then the cards */
+  .has-sub > .head-row { display: contents; }
+  .has-sub > * { order: 3; }
+  .has-sub > .head-row > :first-child { order: 0; }
+  .has-sub > a, .has-sub > button { order: 1; }
+  .has-sub > .head-row > .controls { order: 2; }
   .controls .date { flex: 1; width: auto; min-width: 0; }
 }
 /* phones: one swipeable row, edge to edge; the next card peeks in to show there is more */
@@ -67,14 +73,16 @@ body { background: #f7f8f9; }
   .kpis { display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
     margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; scrollbar-width: none; }
   .kpis::-webkit-scrollbar { display: none; }
-  .kpis > * { flex: 0 0 43%; scroll-snap-align: start; }
+  .kpis > * { flex: 0 0 auto; min-width: 43%; scroll-snap-align: start; }
+  .kpi-value p { white-space: nowrap; }
   /* the best store's name can be long: this card is as wide as its text, up to the screen */
   .kpis > .kpi-wide { flex-basis: auto; min-width: 43%; max-width: 100%; }
   .kpi-wide p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 /* values sit on one line across the row, however many lines a card title takes */
 .kpis > * { display: flex; flex-direction: column; }
-.kpi-value { margin-top: auto; }
+.kpi-value { flex: 1; }
+.kpi-value > p:last-child:not(:first-child) { margin-top: auto; }
 /* phones: the two store filters share one line */
 @media (max-width: 760px) { .filter { flex: 1 1 calc(50% - 5px); width: auto; min-width: 0; } }
 /* the store name stays put while the other columns scroll sideways */
@@ -88,7 +96,7 @@ body { background: #f7f8f9; }
 .slot-table tbody tr:hover td:first-child:not([colspan]) { background: var(--table-highlight-on-hover-color); }
 .slot-table td[colspan] > button { position: sticky; left: var(--table-horizontal-spacing); }
 
-.slot-table tbody tr.shift-row td:first-child { background: #f7f8f9; }
+.slot-table tbody tr.shift-row td:first-child { background: var(--stoa-bg); }
 /* The drawer padding sits on the sticky header, body and footer, so scrolled content never shows above or below them */
 .drawer-frame.mantine-Drawer-content { padding: 0 !important; }
 .drawer-frame .mantine-Drawer-header { padding: 32px 32px 16px; z-index: 3; }

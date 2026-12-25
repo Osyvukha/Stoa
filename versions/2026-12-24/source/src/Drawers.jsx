@@ -12,7 +12,7 @@ import { internalType, D, ALL, NOMK, editKey, perFte, REASONS, range, total, pct
 
 export const toast = message => notifications.show({ message, autoClose: 5000 });
 const undoToast = (message, restore) => { const id = "undo"; notifications.hide(id); setTimeout(() => notifications.show({ id, autoClose: 8000, message: <Group justify="space-between" wrap="nowrap"><Text size="sm">{message}</Text><Anchor component="button" size="sm" onClick={() => { restore(); bump(); notifications.hide(id); }}>Undo</Anchor></Group> }), 0); };
-const storeName = id => <div><Title order={5} c="black">{ALL[id].name}</Title><Text size="sm" c="dimmed">{subOf(ALL[id])}</Text></div>;
+const storeName = id => <div><Title order={3} size="h5" c="black">{ALL[id].name}</Title><Text size="sm" c="dimmed">{subOf(ALL[id])}</Text></div>;
 const pctBad = v => v === "" ? "Enter a number" : +v < 0 || +v > 100 ? "Enter 0 to 100" : null;
 // Opened a tick later, so the Escape press that asked for it does not close the dialog at once
 const later = f => setTimeout(f, 0);
@@ -39,16 +39,14 @@ const Warn = props => <Alert variant="outline" icon={<IconInfoCircle size={18} /
 const Frame = ({ title, onClose, footer, children, extra, bare, esc = true }) => <Drawer opened closeOnEscape={esc} onClose={onClose} title={<Group gap="md"><Text fw={600}>{title}</Text>{extra}</Group>} closeButtonProps={{ "aria-label": "Close" }} classNames={{ content: footer && !bare ? "drawer-frame drawer-footed" : "drawer-frame" }}
   styles={{ content: { display: "flex", flexDirection: "column" }, body: { flex: 1, display: "flex", flexDirection: "column", ...(footer && !bare ? { paddingBottom: 0 } : {}) } }}>
   <Stack gap="md" style={{ flex: 1 }}>{children}</Stack>
-  {footer && !bare && <Group justify="flex-end" py="md" style={{ position: "sticky", bottom: 0, zIndex: 2, background: "#fff", borderTop: "1px solid #e9ecef" }}>{footer}</Group>}
+  {footer && !bare && <Group justify="flex-end" py="md" style={{ position: "sticky", bottom: 0, zIndex: 2, background: c.white, borderTop: `1px solid ${c.line}` }}>{footer}</Group>}
 </Drawer>;
 
 export function AlertsDrawer({ onClose }) {
   const S = useApp();
-  const small = useMediaQuery("(max-width: 760px)");
   const [f, setF] = useState("all");
   const act = activeAlerts(), list = act.filter(a => f === "all" || a.type === f);
-  return <Frame title={countLabel(act)} onClose={onClose} extra={small ? <ActionIcon variant="subtle" aria-label="Settings" onClick={() => go("r20/from-list")}><IconSettings size={18} /></ActionIcon>
-    : <Button variant="subtle" size="compact-sm" leftSection={<IconSettings size={16} />} onClick={() => go("r20/from-list")}>Settings</Button>}>
+  return <Frame title={countLabel(act)} onClose={onClose}>
     <Chip.Group value={f} onChange={setF}><Group gap="xs">{D.alertTypes.filter(([k]) => (S.day === 0 && k !== "over") || k === "all" || act.some(a => a.type === k)).map(([k, l]) => [k, S.day > 1 && k === "tomorrow" ? "Not set" : l]).map(([k, l]) => <Chip key={k} value={k} size="xs">{l} {k === "all" ? act.length : act.filter(a => a.type === k).length}</Chip>)}</Group></Chip.Group>
     {groups(list).map(g => { const id = idByName(g.name); return <Paper key={g.name} bg={c.bg} p="xs">
       <Group justify="space-between" align="flex-start"><div><Text size="sm" fw={700}>{g.name}</Text><Text size="xs" c="dimmed">{ALL[id]?.sub}</Text></div><Anchor component="button" size="sm" onClick={() => go(storeRoute(id))} aria-label={"View " + g.name}>View</Anchor></Group>
@@ -84,14 +82,14 @@ export function SettingsDrawer({ account, onClose }) {
   return <>
     <Frame title={account ? "Settings · All your stores" : "Notification settings · All your stores"} onClose={close}
       footer={<><Button variant="default" onClick={close}>Cancel</Button><Button disabled={!dirty || bad} onClick={() => changed ? setAsk("confirm") : apply()}>Save changes</Button></>}>
-      {account && <div><Title order={6} mb="xs">Capacity</Title>
+      {account && <div><Title order={3} size="h6" mb="xs">Capacity</Title>
         <Group justify="space-between" wrap="nowrap" align="flex-start"><div><Text size="sm">Marketplace closing threshold, %</Text><Text size="xs" c="dimmed">Marketplaces close when more than this share of capacity is used.</Text></div>
           <NumberInput w={90} min={0} max={100} clampBehavior="none" allowDecimal={false} allowNegative={false} error={!!limBad} value={st.lim} aria-label="Marketplace closing threshold, %" onChange={v => setSt(o => ({ ...o, lim: v }))} /></Group>
         {limBad && <Text size="xs" c={c.red} mt={4} role="alert">{limBad}</Text>}
         {impact && <Text size="xs" c={c.orange} mt={4} role="status">{impactText(impact)}</Text>}</div>}
-      <div><Title order={6}>Notifications</Title><Text size="xs" c="dimmed">Manage active notifications, trigger thresholds and priority levels.</Text></div>
+      <div><Title order={3} size="h6">Notifications</Title><Text size="xs" c="dimmed">Manage active notifications, trigger thresholds and priority levels.</Text></div>
       <Table horizontalSpacing={4}><Table.Thead><Table.Tr>{["Notification type", "Threshold", "Priority", "Show"].map(h => <Table.Th key={h}><Text size="xs" c="dimmed">{h}</Text></Table.Th>)}</Table.Tr></Table.Thead>
-        <Table.Tbody>{D.thresholds.map((t, i) => <Table.Tr key={t[0]}>
+        <Table.Tbody>{D.thresholds.map((t, i) => account && t[0] === "Over capacity" ? null : <Table.Tr key={t[0]}>
           <Table.Td><Text size="sm">{t[0]}</Text><Text size="xs" c="dimmed">{t[4]}</Text>{t[0] === "Slow preparation" && <Anchor component="button" size="xs" fw={600} onClick={() => dirty ? setAsk("leave") : go("r21/pick")}>Restrict orders</Anchor>}</Table.Td>
           <Table.Td w={80}><TextInput value={st.th[i]} disabled={!st.shw[i]} inputMode="decimal" aria-label={t[0] + " threshold"} error={st.shw[i] ? thError(st.th[i], i) : null} onChange={e => patch("th", i, e.currentTarget.value)} /></Table.Td>
           <Table.Td w={110}><Select data={["High", "Medium", "Low"]} value={st.thp[i]} allowDeselect={false} disabled={!st.shw[i]} aria-label={t[0] + " priority"} onChange={v => patch("thp", i, v)} /></Table.Td>
@@ -127,21 +125,20 @@ export function StoreSettingsDrawer({ id, onClose }) {
     undoToast(`Settings saved for ${ALL[id].name}`, () => { if (prev) S.storeSet[id] = prev; else delete S.storeSet[id]; });
   };
   const impact = !NOMK.includes(id) && !limBad && +v.lim !== +base.lim ? storeImpact(id, +base.lim, +v.lim) : null;
-  const row = (label, value, def, input, error, reset, note) => <Group justify="space-between" wrap="nowrap" py="xs" style={{ borderBottom: "1px solid var(--mantine-color-gray-2)" }}>
+  const row = (label, def, input, error, note) => <Group justify="space-between" wrap="nowrap" py="xs" style={{ borderBottom: "1px solid var(--mantine-color-gray-2)" }}>
     <Stack gap="xs" align="flex-start"><Text size="sm">{label}</Text>
       <Text size="xs" c="dimmed">Account default: {def}</Text>
-      {value !== "" && +value !== def && <Anchor component="button" size="xs" fw={600} onClick={reset}>Use account default</Anchor>}
       {error && <Text size="xs" c={c.red} role="alert">{error}</Text>}
       {note && <Text size="xs" c={c.orange} role="status">{note}</Text>}</Stack>{input}</Group>;
   return <><Frame title="Settings" onClose={close} footer={<><Button variant="default" onClick={close}>Cancel</Button><Button disabled={!dirty || bad} onClick={save}>Save changes</Button></>}>
     <Stack gap="xl">
     {storeName(id)}
     {!NOMK.includes(id) && <div>
-      <Title order={6}>Capacity</Title>
-      {row("Marketplace closing threshold, %", v.lim, defLim, <NumberInput w={90} min={0} max={100} clampBehavior="none" allowDecimal={false} allowNegative={false} error={!!limBad} value={v.lim} aria-label="Marketplace closing threshold, %" onChange={lim => setV(o => ({ ...o, lim }))} />, limBad, () => setV(o => ({ ...o, lim: defLim })), impact)}
+      <Title order={3} size="h6">Capacity</Title>
+      {row("Marketplace closing threshold, %", defLim, <NumberInput w={90} min={0} max={100} clampBehavior="none" allowDecimal={false} allowNegative={false} error={!!limBad} value={v.lim} aria-label="Marketplace closing threshold, %" onChange={lim => setV(o => ({ ...o, lim }))} />, limBad, impact)}
     </div>}
-    <div><Title order={6}>Norms</Title>
-    {row("Prep time norm, min/item", v.norm, defNorm, <NumberInput w={90} min={NORM_MIN} max={NORM_MAX} clampBehavior="none" allowNegative={false} step={0.1} decimalScale={1} error={!!normBad} value={v.norm} aria-label="Prep time norm, min/item" onChange={norm => setV(o => ({ ...o, norm }))} />, normBad, () => setV(o => ({ ...o, norm: defNorm })))}
+    <div><Title order={3} size="h6">Norms</Title>
+    {row("Prep time norm, min/item", defNorm, <NumberInput w={90} min={NORM_MIN} max={NORM_MAX} clampBehavior="none" allowNegative={false} step={0.1} decimalScale={1} error={!!normBad} value={v.norm} aria-label="Prep time norm, min/item" onChange={norm => setV(o => ({ ...o, norm }))} />, normBad)}
     </div></Stack>
   </Frame><Discard opened={ask} onKeep={() => setAsk(false)} onDiscard={onClose} /></>;
 }
@@ -166,18 +163,17 @@ function Restriction({ id, onDirty, onSaved, onClose }) {
   const dirty = on !== saved.on || q !== saved.q;
   useEffect(() => { onDirty(dirty); }, [dirty]);
   const write = next => { const prev = S.storeSet[id]?.restrict; S.storeSet[id] = { ...S.storeSet[id], restrict: next }; bump(); return () => { S.storeSet[id] = { ...S.storeSet[id], restrict: prev }; }; };
-  const row = (label, help, ctl) => <Group justify="space-between" wrap="nowrap"><div><Text size="sm">{label}</Text><Text size="xs" c="dimmed">{help}</Text></div>{ctl}</Group>;
+  const row = (label, help, ctl) => <Group justify="space-between" wrap="nowrap" gap="sm" py="xs" style={{ borderBottom: "1px solid var(--mantine-color-gray-2)" }}><Stack gap="xs" style={{ minWidth: 0 }}><Text size="sm">{label}</Text>{help && <Text size="xs" c="dimmed">{help}</Text>}</Stack>{ctl}</Group>;
   return <>
-    <Text size="sm" c="dimmed">Restrict new orders automatically when prep time is above the limit and a backlog builds, instead of letting the queue snowball.</Text>
-    {saved.resumed ? <Alert color="blue">Orders resumed</Alert> : !saved.on ? <Alert color="gray">Automatic restriction is off</Alert> : <Warn color={c.orange} title="Orders restricted">Prep time is above the limit and a backlog is building.</Warn>}
-    {row("Restrict new orders automatically", "Applies while the backlog is above the limit", <Switch checked={on} onChange={e => setOn(e.currentTarget.checked)} aria-label="Restrict new orders automatically" />)}
-    {row("Resume when queue is under", "Queue size (orders)", <NumberInput w={90} min={0} value={q} onChange={setQ} disabled={!on} error={on && q === ""} aria-label="Resume when queue is under" />)}
+    {saved.resumed ? <Alert color="blue">Orders resumed</Alert> : !saved.on ? <Alert color="gray">Automatic restriction is off</Alert> : null}
+    {row("Restrict new orders automatically when prep time is above the limit and a backlog builds.", null, <Switch checked={on} onChange={e => setOn(e.currentTarget.checked)} aria-label="Restrict new orders automatically" />)}
+    {row("Resume when queue is under orders", null, <NumberInput w={90} min={0} value={q} onChange={setQ} disabled={!on} error={on && q === ""} aria-label="Resume when queue is under" />)}
     {on && q === "" && <Text size="xs" c={c.red} role="alert">Enter a number</Text>}
-    {!saved.resumed && saved.on && row("Manual override", "Resume orders now, ignoring the rule", <Button variant="outline" onClick={() => setAsk(true)}>Resume orders now</Button>)}
-    <Group justify="flex-end" pt="md" mt="auto" style={{ position: "sticky", bottom: 0, background: "#fff", borderTop: "1px solid #e9ecef" }}>
+    {!saved.resumed && saved.on && row("Manual override", null, <Button variant="outline" onClick={() => setAsk(true)}>Resume orders now</Button>)}
+    <Group justify="flex-end" pt="md" mt="auto" style={{ position: "sticky", bottom: 0, background: c.white, borderTop: `1px solid ${c.line}` }}>
       <Button variant="default" onClick={onClose}>Cancel</Button>
       <Button disabled={!dirty || q === ""} onClick={() => { const undo = write({ on, q, resumed: false }); onSaved(); undoToast(`Order restriction saved for ${ALL[id].name}`, undo); }}>Save changes</Button></Group>
-    <Modal opened={ask} onClose={() => setAsk(false)} title={`Resume orders at ${ALL[id].name} now?`}>
+    <Modal opened={ask} onClose={() => setAsk(false)} title="Resume orders now?">
       <Text size="sm">New orders are accepted straight away, even though the backlog is still building.</Text>
       <Group justify="flex-end" mt="lg"><Button variant="default" onClick={() => setAsk(false)}>Cancel</Button><Button onClick={() => { const undo = write({ ...saved, resumed: true }); setAsk(false); undoToast(`Orders resumed at ${ALL[id].name}`, undo); }}>Resume orders</Button></Group></Modal>
   </>;
@@ -198,20 +194,15 @@ export function TimeslotDrawer({ id, slot, noMk, onClose, onStoreSettings, onEdi
     <Text size="sm" c="dimmed">{ALL[id].name} · {S.day ? dayLabel() : "Today"} · {collect ? "Collect" : "Delivery"}</Text>
     <Group gap="xs" align="baseline"><Title order={3}>{s.cap ? util + "%" : "—"}</Title><Text size="xs" c="dimmed">Capacity use</Text></Group>
     {!none && over > 0 && <Text size="sm" c={c.red} mt={-12}>{s.cap ? vsText(used, s.cap) : `${plural(over, "order")} over capacity`}</Text>}
-    {none && <Warn color={c.red} title="No capacity set"><Stack gap="xs" align="flex-start"><Text size="sm">This slot takes no orders.{s.fc > 0 ? ` ${plural(s.fc, "order")} ${s.fc === 1 ? "is" : "are"} forecast.` : ""}</Text><Button size="xs" onClick={() => onEdit(m, at, "fp")}>Set capacity</Button></Stack></Warn>}
-    {rows([["Total capacity (Orders)", none ? 0 : <Group gap="sm" justify="flex-end">{edit("fp", "Fulfilment capacity")}{s.cap}</Group>], ...(collect ? [] : [["Delivery limit", none ? 0 : <Group gap="sm" justify="flex-end">{edit("dp", "Delivery limit")}{s.lim}</Group>]]), ["Committed", s.com], [collect ? "Available" : "Available up to delivery limit", s.av], ["Forecast", vs > 0 ? <Group gap="sm" justify="flex-end"><Text size="xs" fw={400} c={c.red}>{vsText(s.fc, s.cap)}</Text>{s.fc}</Group> : s.fc]])}
-    {[["fp", "Fulfilment capacity"], ["dp", "Delivery limit"]].map(([k, label]) => { const key = editKey(collect, id, at), h = S.hist[histKey(k, key)]; if (!h) return null;
-      const now = k === "fp" ? s.cap : s.lim, all = []; for (let x = h; x; x = x.prev) all.push(x);
-      return <Alert key={k} color="blue" title={`${label} changed from ${h.from} to ${h.to}`}><Stack gap={4} align="flex-start">{all.map((x, n) => <Group key={n} gap="xs">
-        <Text size="sm">{n ? `${x.from} → ${x.to} · ` : ""}{x.reason} · You, {x.at}</Text>
-        {x.from !== now && <Anchor component="button" size="sm" aria-label={`Restore ${label} to ${x.from}`} onClick={() => saveLimit(k, { S, list: [{ key, from: now, to: x.from }] }, label, "Restored")}>Restore {x.from}</Anchor>}</Group>)}</Stack></Alert>; })}
-    {!collect && <><Title order={6} fz="md" fw={600} lh="md" ff="var(--mantine-font-family)">Orders committed by type</Title>
-      {s.com ? <><Progress.Root size={22}><Progress.Section value={ip} color={c.internal}><Progress.Label>{ip}%</Progress.Label></Progress.Section>{mt > 0 && <Progress.Section value={100 - ip} color={c.orange}><Progress.Label>{100 - ip}%</Progress.Label></Progress.Section>}</Progress.Root>
+    {none && <Warn color={c.orange} title="This slot takes no orders."><Anchor component="button" size="sm" onClick={() => onEdit(m, at, "fp")}>Set capacity</Anchor></Warn>}
+    {rows([["Orders forecast", vs > 0 ? <Group gap="sm" justify="flex-end"><Text size="xs" fw={400} c={c.red}>{vsText(s.fc, s.cap)}</Text>{s.fc}</Group> : s.fc], ["Fulfilment capacity", none ? 0 : <Group gap="sm" justify="flex-end">{edit("fp", "Fulfilment capacity")}{s.cap}</Group>], ["Committed orders", s.com], ["Free capacity", s.av], ...(collect ? [] : [["Delivery limit", none ? 0 : <Group gap="sm" justify="flex-end">{edit("dp", "Delivery limit")}{s.lim}</Group>]])])}
+    {!collect && <><Title order={3} size="h6" fz="md" fw={600} lh="md" ff="var(--mantine-font-family)">Orders committed by type</Title>
+      {s.com ? <><Progress.Root size={22}><Progress.Section value={ip} color={c.internal} aria-label="Internal orders"><Progress.Label>{ip}%</Progress.Label></Progress.Section>{mt > 0 && <Progress.Section value={100 - ip} color={c.orange} aria-label="Marketplace orders"><Progress.Label>{100 - ip}%</Progress.Label></Progress.Section>}</Progress.Root>
         {group(c.internal, "Internal", own)}{!hide && group(c.orange, "Marketplace", mk)}</> : <Text size="sm" c="dimmed">No committed orders in this time slot</Text>}
       {!hide && none && <Text size="sm" c={c.red}>Marketplaces are closed: no capacity.</Text>}
-      {!hide && s.cap > 0 && !slotClosed(s, id) && <Warn color={c.green} title="Marketplaces open"><Stack gap={4} align="flex-start"><Text size="sm">They close at {mkLimit(id)}% full.</Text><Anchor component="button" size="sm" onClick={onStoreSettings}>Change threshold for this store</Anchor></Stack></Warn>}
+      {!hide && s.cap > 0 && !slotClosed(s, id) && <Warn color={c.green} title={`Marketplaces open until ${mkLimit(id)}% full`}><Anchor component="button" size="sm" onClick={onStoreSettings}>Change threshold for this store</Anchor></Warn>}
       {!hide && s.cap > 0 && slotClosed(s, id) && <Warn color={c.orange} title={`Marketplaces closed at ${mkLimit(id)}% full`}><Anchor component="button" size="sm" onClick={onStoreSettings}>Change threshold for this store</Anchor></Warn>}
-      {s.fc > 0 && <><Title order={6} fz="md" fw={600} lh="md" ff="var(--mantine-font-family)">Orders forecast</Title>{group(c.internal, "Internal", { [kind]: fc[0] })}{!hide && group(c.orange, "Marketplace", Object.fromEntries(Object.keys(w).slice(1).map((k, i) => [k, fc[i + 1]])))}</>}</>}
+      {s.fc > 0 && <><Title order={3} size="h6" fz="md" fw={600} lh="md" ff="var(--mantine-font-family)">Orders forecast</Title>{group(c.internal, "Internal", { [kind]: fc[0] })}{!hide && group(c.orange, "Marketplace", Object.fromEntries(Object.keys(w).slice(1).map((k, i) => [k, fc[i + 1]])))}</>}</>}
   </Frame>;
 }
 

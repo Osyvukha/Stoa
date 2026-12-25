@@ -1,3 +1,4 @@
+import { c } from "./theme.js";
 import { useState, useEffect, useRef } from "react";
 import { Center, Text } from "@mantine/core";
 import { Shell, PageHead, Body } from "./Shell.jsx";
@@ -29,7 +30,7 @@ export default function App() {
   const forced = useRef(false);
   useEffect(() => { setEdit(null); if (P.svc) { S.service = P.svc; forced.current = true; bump(); } else if (forced.current) { S.service = "All"; forced.current = false; bump(); } }, [route]);
   useEffect(() => { if (!P.drawer) scrollTo(0, 0); }, [P.page, P.id]);
-  if (P.page === "signin") return P.state === "mobile" ? <Center mih="100vh"><iframe title="Mobile sign in (375 × 812)" src="index.html#/r24/signin" width="375" height="812" style={{ border: "1px solid #e9ecef" }} /></Center> : <SignIn key={route} state={P.state} />;
+  if (P.page === "signin") return P.state === "mobile" ? <Center mih="100vh"><iframe title="Mobile sign in (375 × 812)" src="index.html#/r24/signin" width="375" height="812" style={{ border: `1px solid ${c.line}` }} /></Center> : <SignIn key={route} state={P.state} />;
   if (["orders", "picking", "couriers"].includes(P.page)) {
     const t = { orders: "Orders", picking: "In-store picking", couriers: "Couriers" }[P.page];
     return <Shell active={P.page}><PageHead title={t} /><Body><Text c="dimmed">Placeholder. This page is not designed in Figma yet.</Text></Body></Shell>;

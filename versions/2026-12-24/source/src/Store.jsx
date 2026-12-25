@@ -16,7 +16,7 @@ function Notes({ list, onOver }) {
   const [open, setOpen] = useState(!small);
   if (!list.length) return null;
   return <Paper>
-    <UnstyledButton onClick={() => setOpen(!open)} aria-expanded={open}><Group gap="xs">{open ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}<Title order={5} c="black">{list.length} notification{list.length === 1 ? "" : "s"}</Title></Group></UnstyledButton>
+    <UnstyledButton onClick={() => setOpen(!open)} aria-expanded={open}><Group gap="xs">{open ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}<Title order={2} size="h5" c="black">{list.length} notification{list.length === 1 ? "" : "s"}</Title></Group></UnstyledButton>
     {open && <SimpleGrid cols={{ base: 1, md: Math.min(3, list.length) }} mt="sm" spacing="xs">{list.map(a => <Paper key={a.t} bg={c.bg} p="xs"><Group gap="xs" wrap="nowrap"><Prio p={a.p} /><Text size="xs">{a.t}</Text>{a.type === "over" && <Anchor component="button" size="xs" fw={600} style={{ flex: "none", marginLeft: "auto" }} onClick={() => onOver(a)}>View slot</Anchor>}</Group></Paper>)}</SimpleGrid>}
   </Paper>;
 }
@@ -31,14 +31,14 @@ function Chart({ m, open, onToggle, paged }) {
   const max = Math.max(1, ...m.slots.map(s => Math.max(s.cap, s.fc, s.com)));
   // scale: a round top value and its half, so bars can be read without hovering
   const mag = 10 ** Math.floor(Math.log10(max / 2)), top = 2 * mag * [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(k => k * mag * 2 >= max);
-  const chip = (color, label, val, col) => <Group gap={10} p={10} wrap="nowrap">
+  const chip = (color, label, val, col) => <Group gap="xs" p="xs" wrap="nowrap">
     <Box w={10} h={10} bg={color} style={{ borderRadius: 10 }} />
     <Text size="xs" c={col}>{label}</Text><Text size="xs" fw={600} c={col}>{val}</Text></Group>;
   const Chevron = open ? IconChevronDown : IconChevronRight;
-  return <Paper className={"chart" + (open && pages > 1 ? " paged" : "")} px={16} pt={10} pb={open ? (pages > 1 ? 12 : 7) : 10}>
+  return <Paper className={"chart" + (open && pages > 1 ? " paged" : "")} px="md" pt="xs" pb={open ? (pages > 1 ? 12 : 7) : 10}>
     <Group justify="space-between" mih={37} gap="sm">
       <Group gap="sm">
-        <UnstyledButton onClick={onToggle} aria-expanded={open}><Group gap="sm" wrap="nowrap"><Chevron size={20} color={c.brand} /><Title order={5} c={c.text}>Capacity vs. forecast</Title></Group></UnstyledButton>
+        <UnstyledButton onClick={onToggle} aria-expanded={open}><Group gap="sm" wrap="nowrap"><Chevron size={20} color={c.brand} /><Title order={2} size="h5" c={c.text}>Capacity vs. forecast</Title></Group></UnstyledButton>
         {open && pages > 1 && <Group gap={0} wrap="nowrap">
           <ActionIcon variant="default" disabled={!p} onClick={() => setPage(p - 1)} aria-label="Previous time slots"><IconChevronLeft size={16} /></ActionIcon>
           <Text size="xs" w={152} ta="center">{vis[0].r.split("–")[0]}–{vis.at(-1).r.split("–")[1]} · {p * size + 1}–{p * size + vis.length} of {m.slots.length}</Text>
@@ -50,9 +50,9 @@ function Chart({ m, open, onToggle, paged }) {
       {[[top, 24], [top / 2, 59], [0, 94]].map(([v, y]) => <div key={y} className="tick" style={{ top: y }} aria-hidden="true"><span>{v}</span></div>)}
       <Strip swipe={small}>{vis.map((s, i) => <Tooltip key={s.r}
       position="top" offset={{ mainAxis: -(84 - Math.max(s.cap, s.fc, s.com) / top * 70) }} middlewares={{ flip: false, shift: true }}
-      withArrow arrowSize={7} arrowPosition="center" color="#05090b" radius="md" px={10} py={5} w={155} events={{ hover: true, focus: true, touch: true }}
+      withArrow arrowSize={7} arrowPosition="center" color={c.tip} radius="md" px="xs" py={5} w={155} events={{ hover: true, focus: true, touch: true }}
       label={<div className="tip">{[["Capacity", s.cap, c.brand], ["Forecast", s.fc, c.forecast], ["Committed", s.com, c.orange]].map(([name, v, col]) =>
-        <div key={name}><i style={{ background: col, borderColor: name === "Capacity" ? "#fff" : col }} /><span>{name}</span><b>{v}</b></div>)}</div>}>
+        <div key={name}><i style={{ background: col, borderColor: name === "Capacity" ? c.white : col }} /><span>{name}</span><b>{v}</b></div>)}</div>}>
       <div className="slot" tabIndex={0} aria-label={`${s.r}: capacity ${s.cap}, forecast ${s.fc}, committed ${s.com}`}>
         <div className="bars">{[[s.cap, c.brand], [s.fc, c.forecast], [s.com, c.orange]].map(([v, col], j) => <i key={j} style={{ height: v / top * 70, background: col }} />)}</div>
         <Text size="xs" c="dimmed" ta="center">{small ? s.r.replace(/:00/g, "") : s.r}</Text></div></Tooltip>)}</Strip></div>}
@@ -80,18 +80,18 @@ function SlotTable({ m, noMk, onEdit, onSlot, onService }) {
   const S = useApp(), [shut, setShutState] = useState(() => S.shut?.[m.id] || {}), setShut = v => { (S.shut ||= {})[m.id] = v; setShutState(v); };
   const mk = !noMk && !m.collect;
   const shifts = m.slots.length === 16 ? [["Shift A", "08:00 – 12:00", 0, 8], ["Shift B", "12:00 – 16:00", 8, 16]] : [["Shift A", "08:00 – 12:00", 0, 4], ["Shift B", "12:00 – 16:00", 4, 8]];
-  const heads = ["Time slot", ...(mk ? ["Marketplaces"] : []), "Orders forecast", "Fulfilment capacity", "Capacity use", "Committed orders", "Available orders", ...(m.collect ? [] : ["Delivery limit"])];
+  const heads = ["Time slot", ...(mk ? ["Marketplaces"] : []), "Orders forecast", "Fulfilment capacity", "Capacity use", "Committed orders", "Free capacity", ...(m.collect ? [] : ["Delivery limit"])];
   const val = (s, i, kind) => {
     if (!s.cap && !s.locked && (kind === "dp" || !m.closed)) return "0";
     const label = kind === "dp" ? "Delivery limit" : "Fulfilment capacity", h = S.hist[kind + ":" + editKey(m.collect, m.id, i)];
-    const link = <Anchor component="button" size="sm" onClick={() => onEdit(i, kind)} aria-label={`Edit ${label}, ${s.r}`}>{kind === "dp" ? s.lim : s.cap}</Anchor>;
+    const link = <Anchor component="button" size="sm" onClick={() => onEdit(i, kind)} aria-label={`${kind === "dp" ? s.lim : s.cap}, edit ${label}, ${s.r}`}>{kind === "dp" ? s.lim : s.cap}</Anchor>;
     if (!h) return link;
     let first = h; while (first.prev) first = first.prev;
     const note = `Was ${h.from} · ${h.reason} · You, ${h.at}${first !== h ? ` · First value ${first.from}` : ""}`;
     return <Group gap={4} wrap="nowrap">{link}<Tooltip label={note} withArrow multiline w={220} events={{ hover: true, focus: true, touch: true }}><ActionIcon variant="subtle" color="gray" size="sm" aria-label={`${label} changed. ${note}`}><IconPencil size={14} /></ActionIcon></Tooltip></Group>;
   };
   return <Paper>
-    <Group justify="space-between" mb="lg"><Title order={5} c={c.text}>Time slots</Title><SegmentedControl aria-label="Service" size="sm" bg="#e8ebed" value={m.collect ? "Collect" : "All"} onChange={onService} data={[{ value: "All", label: "Delivery" }, { value: "Collect", label: "Collect" }]} /></Group>
+    <Group justify="space-between" mb="lg"><Title order={2} size="h5" c={c.text}>Time slots</Title><SegmentedControl aria-label="Service" size="sm" bg={c.track} value={m.collect ? "Collect" : "All"} onChange={onService} data={[{ value: "All", label: "Delivery" }, { value: "Collect", label: "Collect" }]} /></Group>
     <Table.ScrollContainer minWidth={mk ? 1000 : 860}><Table className="slot-table" highlightOnHover>
       <Table.Thead><Table.Tr>{heads.map(h => <Table.Th key={h}>{h}</Table.Th>)}</Table.Tr></Table.Thead>
       <Table.Tbody>{shifts.map(([name, r, from, to]) => <Fragment key={name}>
@@ -101,7 +101,7 @@ function SlotTable({ m, noMk, onEdit, onSlot, onService }) {
           {mk && <Table.Td>{slotClosed(s, m.id) ? <Badge c={c.red} bg={c.redBg}>Closed</Badge> : <Badge c={c.green} bg={c.greenBg}>Open</Badge>}</Table.Td>}
           <Table.Td><Text size="sm">{s.fc}</Text>{(s.cap > 0 || s.fc > 0) && <Text size="xs" c={d > 0 ? c.red : "dimmed"}>{s.cap > 0 ? vsText(s.fc, s.cap) : "No capacity"}</Text>}</Table.Td>
           <Table.Td>{val(s, i, "fp")}</Table.Td>
-          <Table.Td>{s.cap || used > 0 ? <><Text size="sm">{used} of {s.cap}{s.cap ? ` · ${p}%` : ""}</Text><Progress value={used > s.cap ? 100 : p} color={used > s.cap ? c.red : undefined} size="xs" mt={4} w={130} />{used > s.cap && <Text size="xs" c={c.red}>{s.cap ? vsText(used, s.cap) : `${plural(used, "order")} over capacity`}</Text>}</> : "—"}</Table.Td>
+          <Table.Td>{s.cap || used > 0 ? <><Text size="sm">{used} of {s.cap}{s.cap ? ` · ${p}%` : ""}</Text><Progress.Root size="xs" mt={4} w={130}><Progress.Section value={used > s.cap ? 100 : p} color={used > s.cap ? c.red : undefined} aria-label={"Capacity use" + (s.r ? ", " + s.r : "")} /></Progress.Root>{used > s.cap && <Text size="xs" c={c.red}>{s.cap ? vsText(used, s.cap) : `${plural(used, "order")} over capacity`}</Text>}</> : "—"}</Table.Td>
           <Table.Td>{s.com}</Table.Td><Table.Td>{s.av}</Table.Td>
           {!m.collect && <Table.Td>{val(s, i, "dp")}</Table.Td>}
         </Table.Tr>; })}

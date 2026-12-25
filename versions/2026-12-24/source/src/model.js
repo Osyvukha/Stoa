@@ -27,6 +27,11 @@ export const S = { q: "", region: "All", status: "All", per: 10, page: 1, day: 0
   // Marketplace rule: ONE own-channel protection threshold per account (default 20%). A time slot is Closed for marketplaces
   // when its capacity use is above 100% minus the threshold (above 80% for 20%), even if it is not full. Closed stores are Closed in every slot.
   const prot = () => +S.app.prot;
+  const hourSlot = (slots, range) => {
+    const exact = slots.find(y => y.r === range); if (exact || !range) return exact;
+    const [from, to] = range.split("–"), part = slots.filter(y => y.r.split("–")[0] >= from && y.r.split("–")[1] <= to);
+    return part.length ? { r: range, cap: part.reduce((a, y) => a + y.cap, 0), com: part.reduce((a, y) => a + y.com, 0), fc: part.reduce((a, y) => a + y.fc, 0) } : undefined;
+  };
   const mkLimit = id => { const own = S.storeSet[id]?.lim; return own === undefined || own === "" ? 100 - prot() : +own; }; // a store can set its own threshold
   const useOf = s => s.used ?? s.cap - s.av, slotClosed = (s, id) => !s.cap || useOf(s) / s.cap * 100 > mkLimit(id);
   // Capacity edits belong to one date
@@ -62,6 +67,7 @@ const TYPE_IDX = { closed: 0, fte: 1, prod: 2, prepup: 3, fill: 4, fc: 5, idle: 
 const PRIO = { High: "high", Medium: "med", Low: "low" }, RANKP = { high: 0, med: 1, low: 2 };
 const NOW = 12 * 60; /* time of the sample alerts */
 const mins = t => { const [h, m] = String(t).split(":"); return h * 60 + +m; };
+const PIPERA = { All: { cap: 760, fc: 980, com: 630, ord: 882 }, Collect: { cap: 220, fc: 283, com: 189, ord: 255 } }; /* together: the Figma figures */
 const FILL = { 2: 25, 3: 34 }; /* sample data: how much faster than plan these stores are filling, % */
 const overOf = m => m.capT ? Math.round((m.fcT / m.capT - 1) * 100) : 0;
 const normOf = id => +(S.storeSet[id]?.norm ?? S.app.th[2]);
@@ -75,7 +81,7 @@ function overAlerts() {
 // A sample event of a store whose capacity was edited is checked against the new figures: null once it is resolved
 function recheck(a, st) {
   if (!editedIds().includes(st.id)) return a;
-  const m = storeSummary(st.id), slot = r => buildModel(st.id, "All").slots.find(x => x.r === r), range = (a.t.match(/\d\d:\d\d–\d\d:\d\d/) || [])[0];
+  const m = storeSummary(st.id), slot = r => hourSlot(buildModel(st.id, "All").slots, r), range = (a.t.match(/\d\d:\d\d–\d\d:\d\d/) || [])[0];
   if (a.type === "fte") return m.capT <= +S.app.th[1] ? a : null;
   if (a.type === "fc") {
     if (range) { const x = slot(range); if (!x || !x.cap) return a; const p = Math.round((x.fc / x.cap - 1) * 100); return p > +S.app.th[5] ? { ...a, t: `Orders forecast ${p}% over capacity ${range}` } : null; }
@@ -99,7 +105,7 @@ function liveAlerts() {
     else if (a.type === "prepup") { const [, x, y] = a.t.match(/([\d.]+) → ([\d.]+)/); if (Math.round((y - x) * 10) / 10 >= +th[3]) out.push(a); }
     else if (a.type === "fill") {
       // The percentage comes from the slot itself, so the alert always agrees with the table
-      const range = (a.t.match(/\d\d:\d\d–\d\d:\d\d/) || [])[0], x = buildModel(st.id, "All").slots.find(y => y.r === range);
+      const range = (a.t.match(/\d\d:\d\d–\d\d:\d\d/) || [])[0], x = hourSlot(buildModel(st.id, "All").slots, range);
       if ((FILL[st.id] || 0) > +th[4] && x?.cap && x.com <= x.cap) { const p = Math.round(x.com / x.cap * 100); if (p >= mkLimit(st.id)) out.push({ ...a, t: a.t.replace(/\d+% full/, `${p}% full`) }); }
     }
     else if (a.type === "fc") { const p = a.t.match(/(\d+)% over/); if (!p || +p[1] > +th[5]) out.push(a); }
@@ -204,7 +210,9 @@ const sName = a => a.s.split(" · ")[0];
   }
   // Slot capacities of each shift sum to the drawer's est. capacity (shift FTE x per-FTE); use % per slot is preserved.
   function reconcile(id, slots, fteOf, keepBase) {
-    SHIFTS.forEach((g, si) => {
+    const pinned = isPipera(id) && slots.length >= 6 && S.day === 0 && SHIFTS.every((g, si) => fteOf(si) === baseShiftFte(id, si));
+    if (pinned) pinPipera(slots);
+    else SHIFTS.forEach((g, si) => {
       if (keepBase && fteOf(si) === baseShiftFte(id, si)) return; // Figma slot values stay as designed until pickers change
       const part = slots.slice(g.from, g.to), cur = sum(part, "cap"), target = Math.round(fteOf(si) * perFte(id));
       if (!cur || cur === target) return;
@@ -217,7 +225,7 @@ const sName = a => a.s.split(" · ")[0];
       });
     });
     // Sample data: Pipera's 12:00 slot is the one filling up (98%, as on the Figma store screen). Orders move from 13:00, so totals stay.
-    if (id === 3 && S.day === 0 && slots[4]?.cap) {
+    if (!pinned && id === 3 && S.day === 0 && slots[4]?.cap) {
       const a = slots[4], b = slots[5], move = Math.max(0, Math.min(b.com, Math.round(a.cap * .98) - a.com));
       a.com += move; b.com -= move; a.res = Math.min(a.res, a.cap - a.com); a.av = a.cap - a.com - a.res; b.av = b.cap - b.com - b.res;
       [a, b].forEach(x => { x.internal = undefined; x.market = undefined; });
@@ -227,6 +235,17 @@ const sName = a => a.s.split(" · ")[0];
   // Orders vs target: same format as on the account page (percent vs target + change); the two numbers go in the hover text
   const ordCard = (ek, tk) => { const p = Math.round((ek / tk - 1) * 100), h = D.hash("ord" + ek + "|" + tk); return ["Orders vs target", signed(p) + "%", (h % 2 ? "+" : "−") + (1 + h % 3) + "%", 1, `${ek} orders of ${tk} target`]; };
   // Scale slot values so their sums equal the targets; the last slot takes the rounding remainder
+  // Pipera's Delivery day: three slots are over the closing threshold (12:00 the fullest), the rest share what is left
+  const isPipera = id => ALL[id]?.name === "Șos. Pipera 45";
+  function pinPipera(slots) {
+    fitTotals(slots, PIPERA.All);
+    const hot = { 0: .93, 2: .9, 4: .98 };
+    Object.entries(hot).forEach(([i, u]) => { slots[i].com = Math.round(slots[i].cap * u); });
+    const rest = slots.filter((x, i) => !(i in hot));
+    let left = PIPERA.All.com - slots.reduce((a, x, i) => a + (i in hot ? x.com : 0), 0), cap = sum(rest, "cap");
+    rest.forEach(x => { const v = Math.round(x.cap * left / cap); x.com = v; left -= v; cap -= x.cap; });
+    slots.forEach(x => { x.av = x.cap - x.com; });
+  }
   function fitTotals(slots, T) {
     ["cap", "fc", "com"].forEach(k => {
       const tot = sum(slots, k) || 1; let left = T[k];
@@ -245,6 +264,7 @@ const sName = a => a.s.split(" · ")[0];
     const R = D.rng(D.hash(id + "|" + day + "|" + service));
     const half = fixture && S.half, slots = collect && id === 2 && day === 0 ? D.timisoara.collect.map(s => Object.assign({}, s, { res: 0 })) : half ? HALF.map(h => ({ r: h.r, cap: h.c, com: h.m, av: h.a, fc: h.fc, res: h.c - h.m - h.a })) : fixture ? D.timisoara.slots.map(s => Object.assign({}, s, { res: s.cap - s.com - s.av })) : genSlots(st, day, collect, R);
     if (!collect && st.cap && !half) reconcile(id, slots, si => shiftToday(id, si), fixture);
+    if (collect && isPipera(id) && day === 0) fitTotals(slots, PIPERA.Collect);
     const LIM = fixture && !half ? [80, 70, 60, 65, 80, 80, 70, 60] : fixture && half ? HALF.map(h => h.f) : null;
     // Fulfilment capacity (cap) is the basis of every figure; an override changes it (0 closes the slot).
     // Committed orders are already placed: an override never lowers them, so a slot can be over capacity.
@@ -270,9 +290,9 @@ const sName = a => a.s.split(" · ")[0];
     else if (closed) kpis = [["Picks per hour", "—", "", 1], ["Items to prepare", "—", "", 1], ["Prep time, min/item", "—", "", 1], ["Capacity use", "—", "", 1], ["Forecast vs capacity", "—", "", 1], ["Orders vs target", "—", "", 1]];
     else {
       const pick = Math.max(1, Math.round(st.fte * 1.55 * (collect ? .4 : 1))), vsF = capT ? Math.round((fcT / capT - 1) * 100) : 0, [ek, tk] = ordersOf(st, fcT);
-      raw = { pick: 36 + (D.hash(id) % 15), items: Math.round(comT * 1.11), prep: st.prep, ord: [ek, tk] };
+      raw = { pick: 36 + (D.hash(id) % 15), items: Math.round(comT * 1.11), prep: st.prep, ord: [isPipera(id) && day === 0 ? PIPERA[service].ord : ek, tk] };
       kpis = [["Picks per hour", String(36 + (D.hash(id) % 15)), "+" + d(), 1], ["Items to prepare", String(Math.round(comT * 1.11)), "+" + d() + "%", 1], ["Prep time, min/item", st.prep.toFixed(1), "+0." + d(), 1],
-        ["Capacity use", util + "%", "+" + d() + "%", 1], ["Forecast vs capacity", signed(vsF) + "%", "+" + d() + "%", 1], ordCard(ek, tk)];
+        ["Capacity use", util + "%", "+" + d() + "%", 1], ["Forecast vs capacity", signed(vsF) + "%", "+" + d() + "%", 1], ordCard(...raw.ord)];
     }
     kpis = [3, 4, 0, 1, 2, 5].map(i => kpis[i]); // Capacity use, Forecast over capacity, then the rest
     return { id, st, slots, fixture, closed, collect, capT, fcT, comT, comPct: pct(comT, capT), kpis, raw };
@@ -304,6 +324,9 @@ const sName = a => a.s.split(" · ")[0];
       const num = v => parseFloat(String(v).replace("−", "-"));
       kpis = kpis.map((k, i) => k[0] === "Capacity use" || k[0] === "Forecast vs capacity" ? [k[0], k[1], signed(num(base.kpis[i][2]) + num(k[1]) - num(base.kpis[i][1])) + "%", ...k.slice(3)] : k);
     }
+    // the real numbers behind each percentage, shown on the store page cards
+    const behind = { "Capacity use": [comT, capT, "orders"], "Forecast vs capacity": [fcT, capT, "capacity"], "Orders vs target": ord && [...ord, "target"] };
+    kpis = kpis.map(k => k[1] !== "—" && behind[k[0]] ? Object.assign(k.slice(), { sub: `${behind[k[0]][0]} of ${behind[k[0]][1]} ${behind[k[0]][2]}` }) : k);
     return { slots, capT, fcT, comT, comPct: pct(comT, capT), kpis, ord };
   }
   // One per-store notification list: overview cards, both drawers and the store page all read D.alerts through this.

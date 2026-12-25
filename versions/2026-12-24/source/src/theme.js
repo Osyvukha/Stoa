@@ -3,7 +3,10 @@ import { createTheme, Paper, Table, Drawer, Modal, Badge, Anchor, Select } from 
 import { IconChevronDown } from "@tabler/icons-react";
 /* Values resolved from the variables used on the Figma screens (Ahold Mantine DS, teal mode). */
 export const c = { brand: "#005555", text: "#11181c", dimmed: "#626b73", bg: "#f7f8f9", kpi: "#f6fbf9", red: "#da150b", redBg: "#ffe0d6",
-  green: "#008000", greenBg: "#e5f6de", orange: "#c65200", orangeBg: "#fdf1c7", forecast: "#62a75b", internal: "#0b7285" };
+  green: "#008000", greenBg: "#e5f6de", orange: "#c65200", orangeBg: "#fdf1c7", forecast: "#62a75b", internal: "#0b7285",
+  white: "#ffffff", line: "var(--mantine-color-gray-2)", track: "#e8ebed", hover: "#fbfdfc", tip: "#05090b", menuLabel: "#a4cf9c", menuRule: "rgba(255,255,255,.3)" };
+/* the same colours for app.css */
+export const cssVars = () => ({ variables: { "--stoa-bg": c.bg, "--stoa-track": c.track, "--stoa-hover": c.hover, "--stoa-menu-hover": "rgba(255,255,255,.08)", "--stoa-menu-active": "rgba(255,255,255,.12)" }, light: {}, dark: {} });
 const brand = ["#f6fbf9", "#e3f1ef", "#c2ded9", "#94c2bb", "#5c9e97", "#2f7f7a", "#156a68", "#005555", "#004747", "#003838"];
 export const theme = createTheme({
   primaryColor: "brand", primaryShade: 7, colors: { brand }, black: c.text,
@@ -18,7 +21,7 @@ export const theme = createTheme({
     Table: Table.extend({ defaultProps: { verticalSpacing: "xs", horizontalSpacing: "xs", fz: "sm" } }),
     Drawer: Drawer.extend({ defaultProps: { position: "right", size: 440, overlayProps: { backgroundOpacity: 0.6 } } }),
     Modal: Modal.extend({ defaultProps: { centered: true, overlayProps: { backgroundOpacity: 0.6 } } }),
-    Anchor: Anchor.extend({ defaultProps: { underline: "never" } }),
+    Anchor: Anchor.extend({ defaultProps: { underline: "hover" } }),
     Badge: Badge.extend({ defaultProps: { variant: "light", size: "xs" } })
   }
 });
